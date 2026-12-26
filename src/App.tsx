@@ -13,6 +13,7 @@ import { ALL_ALGORITHMS }     from '@/algorithms'
 export default function App() {
   const registerAlgorithms = useVisualizerStore(s => s.registerAlgorithms)
   const selectedAlgorithm = useVisualizerStore(s => s.selectedAlgorithm)
+  const darkMode = useVisualizerStore(s => s.darkMode)
 
   const showCallStack = selectedAlgorithm?.showCallStack ?? false
 
@@ -23,6 +24,10 @@ export default function App() {
   useEffect(() => {
     registerAlgorithms(ALL_ALGORITHMS)
   }, [])
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', darkMode)
+  }, [darkMode])
 
   return (
       <AppShell

@@ -145,6 +145,8 @@ function* run(input: AStarInput): Generator<AlgorithmFrame> {
         nodes,
         edges,
         heuristic,
+        startId,
+        goalId: endId,
     })
 
     // Line 5: open ← {s}
@@ -154,6 +156,7 @@ function* run(input: AStarInput): Generator<AlgorithmFrame> {
         variables: makeVars({ s: startId, t: endId }),
         highlightedLines: [LINE_OFFSET + 1],
         description: `Initialiseer open ← {${startId}} (startknoop)`,
+        explanation: `We zetten de startknoop "${startId}" in de verzameling open. In open bewaren we alle ontdekte knopen die nog onderzocht moeten worden; zonder startknoop kan A* geen enkele stap zetten richting doelknoop "${endId}".`,
     }
 
     // Line 6: closed ← ∅
@@ -162,6 +165,7 @@ function* run(input: AStarInput): Generator<AlgorithmFrame> {
         variables: makeVars({ s: startId, t: endId }),
         highlightedLines: [LINE_OFFSET + 2],
         description: `Initialiseer closed ← ∅ (geen knopen bezocht)`,
+        explanation: `We initialiseren closed als de lege verzameling. In closed komen knopen die al volledig afgehandeld (geëxpandeerd) zijn, zodat A* ze later niet opnieuw hoeft te bekijken en geen lussen vormt.`,
     }
 
     // Line 7: g[s] ← 0
@@ -171,6 +175,7 @@ function* run(input: AStarInput): Generator<AlgorithmFrame> {
         variables: makeVars({ s: startId, t: endId, [`g[${startId}]`]: fmt(g[startId]) }),
         highlightedLines: [LINE_OFFSET + 3],
         description: `g[${startId}] ← 0 (afstand van start naar zichzelf)`,
+        explanation: `De waarde g[v] stelt de tot nu toe beste bekende werkelijke padkost van startknoop "${startId}" naar knoop v voor. Omdat we al op "${startId}" beginnen, is de afstand naar zichzelf g[${startId}] = 0 (alle andere knopen staan voorlopig op ∞).`,
     }
 
     // Line 8: f[s] ← h(s)
@@ -185,6 +190,7 @@ function* run(input: AStarInput): Generator<AlgorithmFrame> {
         }),
         highlightedLines: [LINE_OFFSET + 4],
         description: `f[${startId}] ← h(${startId}) = ${heuristic[startId] ?? 0} (geschatte totale kost)`,
+        explanation: `A* ordent knopen op f[v] = g[v] + h(v), de som van de al afgelegde kost en de heuristische schatting naar het doel "${endId}". Voor startknoop "${startId}" geldt g[${startId}] = 0 en h(${startId}) = ${heuristic[startId] ?? 0}, dus f[${startId}] = 0 + ${heuristic[startId] ?? 0} = ${fmt(f[startId])}.`,
     }
 
     // Main loop
@@ -194,6 +200,7 @@ function* run(input: AStarInput): Generator<AlgorithmFrame> {
             variables: makeVars({ 'open.size': open.size }),
             highlightedLines: [LINE_OFFSET + 5],
             description: `Controleer lus: open ≠ ∅? (${open.size} knopen in open)`,
+            explanation: `We controleren of open nog kandidaten bevat. Er staan nog ${open.size} knoop/knopen in open ({${[...open].map(id => `${id}: f=${fmt(f[id])}`).join(', ')}}), dus open ≠ ∅ en we gaan door om de meest veelbelovende knoop te kiezen.`,
         }
 
         // Line 10: kies v uit open met minimale f[v]
@@ -214,6 +221,7 @@ function* run(input: AStarInput): Generator<AlgorithmFrame> {
             variables: makeVars({ v: current, [`f[${current}]`]: fmt(f[current]) }),
             highlightedLines: [LINE_OFFSET + 6],
             description: `Kies v="${current}" uit open met minimale f[v]=${fmt(f[current])}`,
+            explanation: `Van alle kandidaten in open ({${[...open].map(id => `${id}: f=${fmt(f[id])}`).join(', ')}}) kiezen we v = "${current}", omdat die de laagste geschatte totale kost heeft: f[${current}] = g[${current}] + h(${current}) = ${fmt(g[current])} + ${heuristic[current] ?? 0} = ${fmt(f[current])}. A* gebruikt deze combinatie van werkelijke kost (g) en heuristiek (h) om gericht en toch efficiënt naar "${endId}" te zoeken.`,
         }
 
         // Line 11-12: if v = t then return
@@ -222,6 +230,7 @@ function* run(input: AStarInput): Generator<AlgorithmFrame> {
             variables: makeVars({ v: current, t: endId, 'v = t': current === endId }),
             highlightedLines: [LINE_OFFSET + 7],
             description: `Controleer: v="${current}" = t="${endId}"?`,
+            explanation: `We testen of de gekozen knoop v = "${current}" gelijk is aan de doelknoop t = "${endId}". We doen deze controle precies bij het kiezen uit open (en niet al bij het ontdekken van een buur), omdat alleen bij de minimale f-waarde gegarandeerd is dat we geen goedkoper pad meer mislopen.`,
         }
 
         if (current === endId) {
@@ -238,6 +247,7 @@ function* run(input: AStarInput): Generator<AlgorithmFrame> {
                 variables: makeVars({ v: current, t: endId, pathEdges: [...pathEdges] }),
                 highlightedLines: [LINE_OFFSET + 8],
                 description: `JA! Doel "${endId}" bereikt, reconstructie van het pad`,
+                explanation: `De doelknoop "${endId}" is met minimale f-waarde uit open gehaald (totale padkost g[${endId}] = ${fmt(g[endId])}). Via de opgeslagen ouder-pointers reconstrueren we het pad terug naar "${startId}": ${[...pathNodes].reverse().join(' → ')}, waarna A* stopt.`,
             }
 
             return
@@ -248,6 +258,7 @@ function* run(input: AStarInput): Generator<AlgorithmFrame> {
             variables: makeVars({ v: current, t: endId }),
             highlightedLines: [LINE_OFFSET + 7],
             description: `NEE, v="${current}" ≠ t="${endId}", ga verder`,
+            explanation: `De gekozen knoop "${current}" is nog niet het doel "${endId}". We moeten "${current}" dus verder expanderen en via zijn buren op zoek gaan naar een pad richting "${endId}".`,
         }
 
         // Line 13: verplaats v van open naar closed
@@ -259,6 +270,7 @@ function* run(input: AStarInput): Generator<AlgorithmFrame> {
             variables: makeVars({ v: current }),
             highlightedLines: [LINE_OFFSET + 9],
             description: `Verplaats "${current}" van open naar closed`,
+            explanation: `We halen "${current}" uit open en voegen die toe aan closed (closed = {${[...closed].join(', ')}}). Hiermee leggen we vast dat "${current}" nu verwerkt wordt, zodat A* deze knoop niet opnieuw uit open kiest of via een buur terug naar "${current}" blijft lopen.`,
         }
 
         // Line 14: for elke buur w van v do
@@ -269,6 +281,7 @@ function* run(input: AStarInput): Generator<AlgorithmFrame> {
             variables: makeVars({ v: current, buren: neighbours.map(n => n.to) }),
             highlightedLines: [LINE_OFFSET + 10],
             description: `Doorloop alle buren van "${current}": [${neighbours.map(n => n.to).join(', ')}]`,
+            explanation: `We bekijken nu één voor één alle buren van "${current}": [${neighbours.map(n => `${n.to} (gewicht=${n.weight})`).join(', ')}]. Zo onderzoeken we of we via "${current}" nieuwe knopen kunnen ontdekken of een korter pad naar al bekende knopen kunnen vinden.`,
         }
 
         for (const { id: edgeId, to: w, weight } of neighbours) {
@@ -277,6 +290,7 @@ function* run(input: AStarInput): Generator<AlgorithmFrame> {
                 variables: makeVars({ v: current, w }),
                 highlightedLines: [LINE_OFFSET + 11],
                 description: `Bekijk buur w="${w}"`,
+                explanation: `We inspecteren de kant (${current}, ${w}) met gewicht ${weight} en controleren buur w = "${w}" vanuit "${current}" (waarvan de bekende kost g[${current}] = ${fmt(g[current])} is).`,
             }
 
             // Line 15-16: if w ∈ closed then continue
@@ -286,6 +300,7 @@ function* run(input: AStarInput): Generator<AlgorithmFrame> {
                 variables: makeVars({ v: current, w, 'w ∈ closed': wInClosed }),
                 highlightedLines: [LINE_OFFSET + 11],
                 description: `Controleer: w="${w}" ∈ closed?`,
+                explanation: `We controleren of buur "${w}" al in closed = {${[...closed].join(', ') || '∅'}} zit. Resultaat: ${wInClosed ? 'ja' : 'nee'}. Een knoop in closed is al definitief afgehandeld en hoeft daarom niet opnieuw geüpdatet te worden.`,
             }
 
             if (wInClosed) {
@@ -294,6 +309,7 @@ function* run(input: AStarInput): Generator<AlgorithmFrame> {
                     variables: makeVars({ v: current, w }),
                     highlightedLines: [LINE_OFFSET + 12],
                     description: `JA, "${w}" zit al in closed, sla over (continue)`,
+                    explanation: `Buur "${w}" staat al in closed, wat betekent dat hij eerder al met een minimale f-waarde is verwerkt (g[${w}] = ${fmt(g[w])}). We slaan "${w}" over (continue) zodat we geen al afgeronde knopen opnieuw in open plaatsen.`,
                 }
                 continue
             }
@@ -303,6 +319,7 @@ function* run(input: AStarInput): Generator<AlgorithmFrame> {
                 variables: makeVars({ v: current, w }),
                 highlightedLines: [LINE_OFFSET + 11],
                 description: `NEE, "${w}" niet in closed, ga verder`,
+                explanation: `Buur "${w}" zit niet in closed, dus dit pad via "${current}" kan mogelijk een nieuw pad zijn of een verbetering op het huidige pad naar "${w}". We gaan daarom de voorlopige padkost (tentative) berekenen.`,
             }
 
             // Line 17: tentative ← g[v] + gewicht(v, w)
@@ -319,6 +336,7 @@ function* run(input: AStarInput): Generator<AlgorithmFrame> {
                 }),
                 highlightedLines: [LINE_OFFSET + 13],
                 description: `Bereken tentative ← g[${current}] + gewicht = ${fmt(g[current])} + ${weight} = ${tentative}`,
+                explanation: `We berekenen de totale werkelijke kost als we via "${current}" naar "${w}" reizen: tentative = g[${current}] + gewicht(${current}, ${w}) = ${fmt(g[current])} + ${weight} = ${tentative}. Zometeen vergelijken we dit met de tot nu toe beste kost g[${w}] = ${fmt(g[w])}.`,
             }
 
             // Line 18: if w ∉ open of tentative < g[w] then
@@ -338,6 +356,7 @@ function* run(input: AStarInput): Generator<AlgorithmFrame> {
                 }),
                 highlightedLines: [LINE_OFFSET + 14],
                 description: `Controleer: w="${w}" ∉ open OF ${tentative} < ${fmt(g[w])}?`,
+                explanation: `Een buur wordt alleen geüpdatet als hij nog nieuw is (w ∉ open: ${wNotInOpen}) of als het nieuwe pad via "${current}" strikt korter is dan het eerder bekende pad (tentative < g[${w}]: ${tentative} < ${fmt(g[w])} is ${betterPath}). Gecombineerde uitkomst: ${shouldUpdate ? 'waar' : 'onwaar'}.`,
             }
 
             if (shouldUpdate) {
@@ -346,6 +365,9 @@ function* run(input: AStarInput): Generator<AlgorithmFrame> {
                     variables: makeVars({ v: current, w }),
                     highlightedLines: [LINE_OFFSET + 14],
                     description: `JA! Update pad naar "${w}" (beter pad gevonden)`,
+                    explanation: wNotInOpen
+                        ? `Buur "${w}" zat nog niet in open: we hebben "${w}" voor het eerst bereikt via "${current}" (kost ${tentative}). Daarom werken we de gegevens van "${w}" bij en nemen we hem op in open.`
+                        : `Buur "${w}" zat al in open met g[${w}] = ${fmt(g[w])}, maar het nieuwe pad via "${current}" is goedkoper (${tentative} < ${fmt(g[w])}). Daarom overschrijven we de oude waarden van "${w}" met dit kortere pad.`,
                 }
 
                 // Line 19: ouder[w] ← v
@@ -355,6 +377,7 @@ function* run(input: AStarInput): Generator<AlgorithmFrame> {
                     variables: makeVars({ v: current, w, [`ouder[${w}]`]: parent[w] }),
                     highlightedLines: [LINE_OFFSET + 15],
                     description: `ouder[${w}] ← ${current} (sla ouder op voor pad reconstructie)`,
+                    explanation: `We leggen vast dat het beste bekende pad naar "${w}" momenteel via "${current}" loopt (ouder[${w}] = ${current}). Zodra A* het doel "${endId}" bereikt, volgen we deze ouder-pointers terug om het volledige pad te reconstrueren.`,
                 }
 
                 // Line 20: g[w] ← tentative
@@ -364,6 +387,7 @@ function* run(input: AStarInput): Generator<AlgorithmFrame> {
                     variables: makeVars({ v: current, w, [`g[${w}]`]: fmt(g[w]) }),
                     highlightedLines: [LINE_OFFSET + 16],
                     description: `g[${w}] ← ${tentative} (nieuwe afstand vanaf start)`,
+                    explanation: `We slaan de nieuwe beste werkelijke padkost van "${startId}" naar "${w}" op: g[${w}] = ${tentative}. Deze waarde gebruiken we zowel om f[${w}] te berekenen als om toekomstige alternatieve paden naar "${w}" mee te vergelijken.`,
                 }
 
                 // Line 21: f[w] ← g[w] + h(w)
@@ -379,6 +403,7 @@ function* run(input: AStarInput): Generator<AlgorithmFrame> {
                     }),
                     highlightedLines: [LINE_OFFSET + 17],
                     description: `f[${w}] ← g[${w}] + h(${w}) = ${fmt(g[w])} + ${heuristic[w] ?? 0} = ${fmt(f[w])}`,
+                    explanation: `We werken de prioriteit f[${w}] bij als de som van de afgelegde kost g[${w}] = ${fmt(g[w])} en de heuristische schatting h(${w}) = ${heuristic[w] ?? 0} tot het doel "${endId}": f[${w}] = ${fmt(f[w])}. Met deze waarde bepaalt A* in de volgende lusiteraties hoe aantrekkelijk "${w}" is ten opzichte van andere knopen in open.`,
                 }
 
                 // Line 22: voeg w toe aan open
@@ -388,6 +413,7 @@ function* run(input: AStarInput): Generator<AlgorithmFrame> {
                     variables: makeVars({ v: current, w }),
                     highlightedLines: [LINE_OFFSET + 18],
                     description: `Voeg "${w}" toe aan open (moet nog onderzocht worden)`,
+                    explanation: `We zorgen dat "${w}" in open staat (open = {${[...open].join(', ')}}). Omdat open een verzameling is, wordt "${w}" toegevoegd als hij nieuw was, of blijft hij met zijn zojuist verlaagde f-waarde f[${w}] = ${fmt(f[w])} beschikbaar om later geëxpandeerd te worden.`,
                 }
             } else {
                 yield {
@@ -395,6 +421,7 @@ function* run(input: AStarInput): Generator<AlgorithmFrame> {
                     variables: makeVars({ v: current, w }),
                     highlightedLines: [LINE_OFFSET + 14],
                     description: `NEE, pad naar "${w}" niet beter, geen update`,
+                    explanation: `Buur "${w}" zit al in open en het nieuwe pad via "${current}" (tentative = ${tentative}) is niet korter dan de al bekende kost g[${w}] = ${fmt(g[w])}. We houden dus de bestaande ouder-, g- en f-waarden van "${w}" ongewijzigd zodat we het betere pad niet kwijtraken.`,
                 }
             }
         }
@@ -406,6 +433,7 @@ function* run(input: AStarInput): Generator<AlgorithmFrame> {
         variables: makeVars({ result: 'Geen pad gevonden' }),
         highlightedLines: [LINE_OFFSET + 19],
         description: `Open lijst is leeg, geen pad gevonden van "${startId}" naar "${endId}"`,
+        explanation: `De while-lus eindigt omdat open leeg is: alle bereikbare knopen vanuit "${startId}" (${[...closed].join(', ') || 'geen'}) zijn geëxpandeerd zonder doelknoop "${endId}" te bereiken. Er bestaat dus geen geldig pad van "${startId}" naar "${endId}".`,
     }
 }
 

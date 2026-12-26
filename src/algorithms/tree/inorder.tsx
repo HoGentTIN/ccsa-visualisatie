@@ -88,6 +88,7 @@ function* run(input: InOrderInput): Generator<AlgorithmFrame> {
         variables: { wortel: rootId },
         highlightedLines: [3, 4],
         description: `Start INORDE met wortel "${rootId}"`,
+        explanation: `We starten INORDE bij de wortel "${rootId}" (met visitOrder nog leeg) en gaan ervan uit dat de boom niet leeg is (T ≠ ∅). Net als andere boomdoorlopen begint in-orde bij de wortel, omdat alle deelbomen vanuit daar bereikbaar zijn.`,
         callStack: getCallStack(),
     }
 
@@ -105,6 +106,7 @@ function* run(input: InOrderInput): Generator<AlgorithmFrame> {
             variables: { v },
             highlightedLines: [LINE_OFFSET],
             description: `Aanroep InOrdeRecursief(${v})`,
+            explanation: `We openen InOrdeRecursief(${v}) en zetten dit kader bovenaan de callstack (diepte ${callStack.length}). Let op: we bezoeken "${v}" hier nog niet! Bij in-orde geldt de vaste volgorde links → knoop → rechts, dus we onderzoeken eerst of "${v}" een linkerdeelboom heeft.`,
             callStack: getCallStack(),
         }
 
@@ -122,6 +124,7 @@ function* run(input: InOrderInput): Generator<AlgorithmFrame> {
                 variables: { v, links: left },
                 highlightedLines: [LINE_OFFSET + 1, LINE_OFFSET + 2],
                 description: `Ga eerst recursief naar linker kind "${left}"`,
+                explanation: `Knoop "${v}" heeft een linker kind "${left}". Daarom markeren we de tak "${v}" → "${left}" en dalen we eerst helemaal naar links af met InOrdeRecursief(${left}). We stellen visit("${v}") bewust uit totdat de volledige linkerdeelboom van "${v}" is bezocht.`,
                 callStack: getCallStack(),
             }
 
@@ -134,6 +137,7 @@ function* run(input: InOrderInput): Generator<AlgorithmFrame> {
                 variables: { v, links: left },
                 highlightedLines: [LINE_OFFSET + 2],
                 description: `Terug van linker kind "${left}"`,
+                explanation: `De recursieve aanroep voor linker kind "${left}" (en heel de linkerdeelboom van "${v}") is klaar; tot nu toe is visitOrder gelijk aan ${visitOrder.join(' → ')}. Dankzij de callstack keren we terug naar "${v}", waar nu precies het moment is gekomen om "${v}" zelf te bezoeken.`,
                 callStack: getCallStack(),
             }
         } else {
@@ -142,6 +146,7 @@ function* run(input: InOrderInput): Generator<AlgorithmFrame> {
                 variables: { v, links: null },
                 highlightedLines: [LINE_OFFSET + 1, LINE_OFFSET + 2],
                 description: `Knoop "${v}" heeft geen linker kind`,
+                explanation: `Knoop "${v}" heeft geen linker kind (links = null), dus er is geen linkerdeelboom die we eerst hoeven af te werken. We slaan de linker recursieve oproep over en mogen direct door naar het bezoeken van "${v}" zelf.`,
                 callStack: getCallStack(),
             }
         }
@@ -155,6 +160,7 @@ function* run(input: InOrderInput): Generator<AlgorithmFrame> {
             variables: { v },
             highlightedLines: [LINE_OFFSET + 3],
             description: `Bezoek knoop "${v}" (visit functie aangeroepen)`,
+            explanation: `We voeren visit("${v}") uit en voegen "${v}" als ${visitOrder.length}e knoop toe aan visitOrder (${visitOrder.join(' → ')}). Dit is het kenmerk van in-orde: "${v}" wordt precies tussen de linkerdeelboom (die al klaar is) en de rechterdeelboom (die hierna aan de beurt komt) bezocht.`,
             callStack: getCallStack(),
         }
 
@@ -168,6 +174,7 @@ function* run(input: InOrderInput): Generator<AlgorithmFrame> {
                 variables: { v, rechts: right },
                 highlightedLines: [LINE_OFFSET + 4, LINE_OFFSET + 5],
                 description: `Ga daarna recursief naar rechter kind "${right}"`,
+                explanation: `Knoop "${v}" heeft een rechter kind "${right}". Nu zowel de volledige linkerdeelboom als "${v}" zelf al bezocht zijn, blijft volgens de volgorde links → knoop → rechts alleen de rechterdeelboom over. Daarom dalen we nu af met InOrdeRecursief(${right}).`,
                 callStack: getCallStack(),
             }
 
@@ -180,6 +187,7 @@ function* run(input: InOrderInput): Generator<AlgorithmFrame> {
                 variables: { v, rechts: right },
                 highlightedLines: [LINE_OFFSET + 5],
                 description: `Terug van rechter kind "${right}"`,
+                explanation: `De recursieve aanroep voor rechter kind "${right}" is afgelopen; de huidige bezoekvolgorde is ${visitOrder.join(' → ')}. We zijn terug in "${v}" en hebben nu links, "${v}" zelf en rechts volledig afgehandeld, zodat deze aanroep zo meteen kan afsluiten.`,
                 callStack: getCallStack(),
             }
         } else {
@@ -188,6 +196,7 @@ function* run(input: InOrderInput): Generator<AlgorithmFrame> {
                 variables: { v, rechts: null },
                 highlightedLines: [LINE_OFFSET + 4, LINE_OFFSET + 5],
                 description: `Knoop "${v}" heeft geen rechter kind`,
+                explanation: `Knoop "${v}" heeft geen rechter kind (rechts = null), dus de tweede recursieve oproep wordt overgeslagen. Omdat de eventuele linkerdeelboom en "${v}" zelf al bezocht zijn, is er voor "${v}" niets meer te doen.`,
                 callStack: getCallStack(),
             }
         }
@@ -197,6 +206,7 @@ function* run(input: InOrderInput): Generator<AlgorithmFrame> {
             variables: { v },
             highlightedLines: [LINE_OFFSET + 6],
             description: `Klaar met InOrdeRecursief(${v})`,
+            explanation: `Het volledige links → knoop → rechts-patroon voor de deelboom met wortel "${v}" is voltooid. We sluiten InOrdeRecursief(${v}) af en halen het kader van de callstack, zodat de uitvoering terugkeert naar de ouder (of naar INORDE als "${v}" de wortel is).`,
             callStack: getCallStack(),
         }
 
@@ -212,6 +222,7 @@ function* run(input: InOrderInput): Generator<AlgorithmFrame> {
         variables: { },
         highlightedLines: [5, 13],
         description: `Klaar! In-order volgorde: ${visitOrder.join(' → ')}`,
+        explanation: `Alle recursieve aanroepen vanaf wortel "${rootId}" zijn teruggekeerd en de callstack is leeg. De uiteindelijke in-orde volgorde is ${visitOrder.join(' → ')} (${visitOrder.length} knopen). Elke knoop werd precies één keer bezocht, telkens na haar volledige linkerdeelboom en vóór haar volledige rechterdeelboom.`,
         callStack: getCallStack(),
     }
 }

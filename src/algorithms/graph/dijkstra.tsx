@@ -90,6 +90,7 @@ function* run(input: DijkstraInput): Generator<AlgorithmFrame> {
         variables: { D: Object.fromEntries(nodeIds.map(id => [id, fmt(D[id])])), s: startId },
         highlightedLines: [LINE_OFFSET + 1],
         description: `Initialiseer D array: alle afstanden op ∞`,
+        explanation: `We zetten voor elke knoop (${nodeIds.join(', ')}) de voorlopige kortste afstand D[k] op ∞. Aan het begin hebben we nog geen enkel pad ontdekt, dus ∞ betekent dat we de werkelijke afstand vanaf startknoop "${startId}" nog niet kennen (en dat een knoop zonder pad op ∞ blijft staan).`,
     }
 
     D[startId] = 0
@@ -99,6 +100,7 @@ function* run(input: DijkstraInput): Generator<AlgorithmFrame> {
         variables: { D: Object.fromEntries(nodeIds.map(id => [id, fmt(D[id])])), s: startId },
         highlightedLines: [LINE_OFFSET + 2],
         description: `D[${startId}] ← 0 (afstand van startknoop naar zichzelf is 0)`,
+        explanation: `De kortste afstand van startknoop "${startId}" naar zichzelf is uiteraard 0. Met D[${startId}] = 0 heeft de startknoop de kleinste waarde in D, zodat Dijkstra automatisch vanuit "${startId}" begint te expanderen.`,
     }
 
     // Initialize Q
@@ -107,6 +109,7 @@ function* run(input: DijkstraInput): Generator<AlgorithmFrame> {
         variables: { D: Object.fromEntries(nodeIds.map(id => [id, fmt(D[id])])), Q: [...Q] },
         highlightedLines: [LINE_OFFSET + 3],
         description: `Q ← V (alle knopen moeten nog verwerkt worden)`,
+        explanation: `De verzameling Q bevat alle knopen waarvan de kortste afstand vanaf "${startId}" nog niet definitief vaststaat. Bij de start zitten alle ${Q.size} knopen in Q = {${[...Q].join(', ')}}.`,
     }
 
     const processed = new Set<string>()
@@ -118,6 +121,7 @@ function* run(input: DijkstraInput): Generator<AlgorithmFrame> {
             variables: { D: Object.fromEntries(nodeIds.map(id => [id, fmt(D[id])])), Q: [...Q] },
             highlightedLines: [LINE_OFFSET + 4],
             description: `Controleer lus: Q ≠ ∅? (${Q.size} knopen over)`,
+            explanation: `Zolang Q niet leeg is, zijn er nog knopen waarvan de kortste afstand mogelijk verbeterd kan worden. Momenteel zitten er nog ${Q.size} knopen in Q = {${[...Q].join(', ')}}, dus we gaan een nieuwe iteratie in.`,
         }
 
         // Find v in Q with minimal D[v]
@@ -143,6 +147,7 @@ function* run(input: DijkstraInput): Generator<AlgorithmFrame> {
             },
             highlightedLines: [LINE_OFFSET + 5],
             description: `Kies v="${minNode}" uit Q met minimale D[v]=${fmt(D[minNode])}`,
+            explanation: `Uit alle nog onverwerkte knopen in Q = {${[...Q].join(', ')}} kiezen we knoop "${minNode}" omdat die de kleinste voorlopige afstand heeft: D[${minNode}] = ${fmt(D[minNode])}. Omdat alle booggewichten positief zijn, kan een omweg via een andere knoop in Q nooit een korter pad opleveren; de afstand ${fmt(D[minNode])} is dus definitief de kortste.`,
         }
 
         Q.delete(minNode)
@@ -157,6 +162,7 @@ function* run(input: DijkstraInput): Generator<AlgorithmFrame> {
             },
             highlightedLines: [LINE_OFFSET + 6],
             description: `Verwijder "${minNode}" uit Q (afstand definitief bepaald)`,
+            explanation: `Knoop "${minNode}" wordt uit Q gehaald en als verwerkt gemarkeerd met definitieve afstand D[${minNode}] = ${fmt(D[minNode])}. Er blijven nog ${Q.size} knopen in Q = {${[...Q].join(', ')}} over. We hoeven "${minNode}" hierna niet meer te updaten.`,
         }
 
         // Check all neighbours of v that are still in Q
@@ -172,6 +178,7 @@ function* run(input: DijkstraInput): Generator<AlgorithmFrame> {
             },
             highlightedLines: [LINE_OFFSET + 7],
             description: `Doorloop buren van "${minNode}" die nog in Q zitten`,
+            explanation: `Nu de kortste afstand naar "${minNode}" (${fmt(D[minNode])}) vastligt, kijken we naar alle buren van "${minNode}" ([${neighbours.map(n => n.to).join(', ')}]) om te testen of we via "${minNode}" een korter pad vinden. Buren die niet meer in Q zitten, hebben al hun definitieve afstand en worden overgeslagen.`,
         }
 
         for (const { id: edgeId, to: w, weight } of neighbours) {
@@ -186,6 +193,7 @@ function* run(input: DijkstraInput): Generator<AlgorithmFrame> {
                     },
                     highlightedLines: [LINE_OFFSET + 7],
                     description: `Buur "${w}" zit niet meer in Q, sla over`,
+                    explanation: `Buur "${w}" is al eerder uit Q verwijderd, dus de kortste afstand D[${w}] = ${fmt(D[w])} staat al definitief vast. Door de positieve booggewichten kan een pad via "${minNode}" dit nooit verbeteren, dus slaan we "${w}" over.`,
                 }
                 continue
             }
@@ -205,6 +213,7 @@ function* run(input: DijkstraInput): Generator<AlgorithmFrame> {
                 },
                 highlightedLines: [LINE_OFFSET + 8],
                 description: `Controleer: D[${w}]=${fmt(D[w])} > D[${minNode}] + ${weight} = ${newDist}?`,
+                explanation: `We testen of de route via "${minNode}" naar buur "${w}" (lengte D[${minNode}] + gewicht = ${fmt(D[minNode])} + ${weight} = ${newDist}) strikt korter is dan het beste bekende pad naar "${w}" (D[${w}] = ${fmt(D[w])}). Deze stap heet relaxatie.`,
             }
 
             if (D[w] > newDist) {
@@ -221,6 +230,7 @@ function* run(input: DijkstraInput): Generator<AlgorithmFrame> {
                     },
                     highlightedLines: [LINE_OFFSET + 9],
                     description: `JA! Update D[${w}] ← ${newDist} (korter pad gevonden via ${minNode})`,
+                    explanation: `Het pad via "${minNode}" heeft totale lengte ${fmt(D[minNode])} + ${weight} = ${newDist}, wat kleiner is dan de vorige waarde van D[${w}]. Daarom werken we D[${w}] bij naar ${newDist}; dit wordt het nieuwe beste bekende pad van "${startId}" naar "${w}".`,
                 }
             } else {
                 yield {
@@ -233,6 +243,7 @@ function* run(input: DijkstraInput): Generator<AlgorithmFrame> {
                     },
                     highlightedLines: [LINE_OFFSET + 8],
                     description: `NEE, D[${w}]=${fmt(D[w])} is al korter of gelijk, geen update`,
+                    explanation: `De route via "${minNode}" zou lengte ${fmt(D[minNode])} + ${weight} = ${newDist} hebben, maar D[${w}] = ${fmt(D[w])} is al kleiner of gelijk. We behouden daarom de betere (of gelijke) bestaande afstand D[${w}] = ${fmt(D[w])}.`,
                 }
             }
         }
@@ -247,6 +258,7 @@ function* run(input: DijkstraInput): Generator<AlgorithmFrame> {
         },
         highlightedLines: [LINE_OFFSET + 10, LINE_OFFSET + 11],
         description: `Klaar! Alle kortste afstanden vanaf "${startId}" zijn bepaald`,
+        explanation: `Q is leeg (of de resterende knopen zijn onbereikbaar met afstand ∞), dus voor elke knoop is de kortste afstand vanaf "${startId}" nu definitief bepaald: ${nodeIds.map(id => `D[${id}]=${fmt(D[id])}`).join(', ')}.`,
     }
 }
 

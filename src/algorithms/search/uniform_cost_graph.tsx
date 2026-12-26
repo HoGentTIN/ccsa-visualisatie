@@ -182,6 +182,8 @@ function* run(input: UniformCostInput): Generator<AlgorithmFrame> {
         type: 'graph' as const,
         nodes: makeNodeSnapshot(inputNodes, closed, current, solutionPath, g),
         edges: makeEdgeSnapshot(inputEdges, activeEdgeId, solutionEdges),
+        startId,
+        goalId,
     })
 
     // Basis-variabelen voor elk frame.
@@ -217,6 +219,7 @@ function* run(input: UniformCostInput): Generator<AlgorithmFrame> {
         variables: varsBase(),                        // c wordt hier nog NIET getoond
         highlightedLines: [LINE_OFFSET + 1],
         description: 'Initialiseer 𝑓 als lege prioriteitslijst (open lijst).',
+        explanation: 'We maken de open lijst 𝑓 leeg aan als prioriteitslijst op basis van totale padkost g. Uniforme-kost zoeken gebruikt deze volgorde zodat straks altijd het goedkoopste nog niet geëxpandeerde plan als eerste wordt uitgewerkt.',
     }
 
     // 3: closed ← ∅
@@ -225,6 +228,7 @@ function* run(input: UniformCostInput): Generator<AlgorithmFrame> {
         variables: varsBase(),                        // nog steeds geen c
         highlightedLines: [LINE_OFFSET + 2],
         description: 'Initialiseer closed ← ∅ (nog geen toestand geëxpandeerd).',
+        explanation: 'We maken de verzameling closed leeg aan. Hierin houden we bij welke toestanden al volledig geëxpandeerd zijn, zodat we later geen dubbele of duurdere paden naar dezelfde toestand opnieuw hoeven uit te werken (graph search in plaats van tree search).',
     }
 
     // 4: f.add(plan gebaseerd op initiële toestand, kost 0)
@@ -245,6 +249,7 @@ function* run(input: UniformCostInput): Generator<AlgorithmFrame> {
         },
         highlightedLines: [LINE_OFFSET + 3],
         description: `Voeg initieel plan toe voor startknoop "${startId}" met kost 0.`,
+        explanation: `We plaatsen het startplan voor knoop "${startId}" (pad: ${initialPlan.path.join(' → ')}) met totale padkost g = 0 in de open lijst 𝑓, en zetten g[${startId}] op 0. Zo heeft de while-lus een eerste kandidaat om vanuit de startknoop naar doelknoop "${goalId}" te zoeken.`,
     }
 
     // 5: while f ≠ ∅ do
@@ -254,6 +259,7 @@ function* run(input: UniformCostInput): Generator<AlgorithmFrame> {
             variables: varsBase(),                    // binnen de lus, maar vóór lijn 6: nog geen c gekozen
             highlightedLines: [LINE_OFFSET + 4],
             description: `Controleer while-voorwaarde: 𝑓 ≠ ∅? (|𝑓| = ${frontier.length}).`,
+            explanation: `We controleren of er nog ononderzochte plannen in de open lijst 𝑓 staan. Momenteel zitten er ${frontier.length} plan(nen) in 𝑓 (${frontier.map(p => `${p.stateId}: g=${p.cost}`).join(', ')}), dus 𝑓 ≠ ∅ en we gaan de lus binnen om het goedkoopste plan te selecteren.`,
         }
 
         // 6: c ← f.chooseAndRemovePlanMetMinimaleKost()
@@ -269,6 +275,7 @@ function* run(input: UniformCostInput): Generator<AlgorithmFrame> {
             variables: varsBase({ current, includeC: true }),
             highlightedLines: [LINE_OFFSET + 5],
             description: `Kies plan 𝑐 met minimale kost: toestand "${current.stateId}", kost g=${current.cost}.`,
+            explanation: `Uit de open lijst 𝑓 kiezen en verwijderen we het plan met de laagste totale padkost: "${current.stateId}" via pad ${current.path.join(' → ')} met kost g = ${current.cost}${frontier.length > 0 ? ` (de overige plannen in 𝑓 zijn minstens even duur: ${frontier.map(p => `${p.stateId}: g=${p.cost}`).join(', ')})` : ' (dit was het enige plan in 𝑓)'}. Door altijd eerst het goedkoopste plan te kiezen, garandeert Uniforme Kost dat we (bij niet-negatieve gewichten) een optimaal pad naar elke knoop eerst bereiken.`,
         }
 
         // 7: if P.goalTest(c.getState) = true then
@@ -282,6 +289,9 @@ function* run(input: UniformCostInput): Generator<AlgorithmFrame> {
             },
             highlightedLines: [LINE_OFFSET + 6],
             description: `Controleer doeltest: is "${current.stateId}" = "${goalId}"?`,
+            explanation: isGoal
+                ? `We testen of de zojuist gekozen toestand "${current.stateId}" het doel "${goalId}" is. Ja! Belangrijk bij Uniforme Kost is dat we de doeltest pas doen wanneer een plan uit 𝑓 wordt gekozen (niet bij het toevoegen aan 𝑓), want alleen nu weten we zeker dat er geen goedkoper pad meer bestaat.`
+                : `We testen of "${current.stateId}" het doel "${goalId}" is. Dat is niet zo (want "${current.stateId}" ≠ "${goalId}"), dus we gaan controleren of we "${current.stateId}" moeten expanderen.`,
         }
 
         if (isGoal) {
@@ -299,6 +309,7 @@ function* run(input: UniformCostInput): Generator<AlgorithmFrame> {
                 description: `Doel bereikt! Uniforme-kost oplossing met kost ${current.cost}: ${current.path.join(
                     ' → ',
                 )}`,
+                explanation: `Toestand "${current.stateId}" is de doelknoop "${goalId}". Omdat 𝑐 als goedkoopste plan uit de open lijst 𝑓 werd gekozen, kan geen enkel ander nog openstaand plan goedkoper zijn dan g = ${current.cost}. Het pad ${current.path.join(' → ')} is daarom gegarandeerd een optimale (goedkoopste) oplossing.`,
             }
             return
         }
@@ -314,6 +325,7 @@ function* run(input: UniformCostInput): Generator<AlgorithmFrame> {
             },
             highlightedLines: [LINE_OFFSET + 9],
             description: `Controleer of "${current.stateId}" al in closed zit.`,
+            explanation: `We kijken na of "${current.stateId}" al voorkomt in closed = {${[...closed].join(', ') || '∅'}}. Resultaat: ${inClosed ? 'ja' : 'nee'}. Deze controle is nodig omdat in Uniforme Kost meerdere plannen naar dezelfde knoop tegelijk in 𝑓 kunnen terechtkomen via verschillende paden.`,
         }
 
         if (inClosed) {
@@ -325,6 +337,7 @@ function* run(input: UniformCostInput): Generator<AlgorithmFrame> {
                 },
                 highlightedLines: [LINE_OFFSET + 9],
                 description: `Toestand "${current.stateId}" zat al in closed → sla over.`,
+                explanation: `Toestand "${current.stateId}" werd eerder al uit 𝑓 gekozen en geëxpandeerd via een pad met lagere of gelijke kost (momenteel staat g[${current.stateId}] = ${fmt(g[current.stateId])}, terwijl dit plan kost ${current.cost} heeft). Daarom heeft opnieuw expanderen geen zin en slaan we dit plan over om dubbel werk en lussen te vermijden.`,
             }
             continue
         }
@@ -336,6 +349,7 @@ function* run(input: UniformCostInput): Generator<AlgorithmFrame> {
             variables: varsBase({ current, includeC: true }),
             highlightedLines: [LINE_OFFSET + 10],
             description: `Voeg "${current.stateId}" toe aan closed (geëxpandeerd).`,
+            explanation: `Omdat "${current.stateId}" nog niet in closed zat, markeren we deze toestand nu als definitief geëxpandeerd (closed = {${[...closed].join(', ')}}). Met kost g = ${current.cost} hebben we het goedkoopste pad naar "${current.stateId}" gevonden; latere, duurdere plannen naar "${current.stateId}" zullen door de closed-controle worden overgeslagen.`,
         }
 
         // 12: for (s, a, k) ∈ c.getState.getSuccessors do
@@ -352,6 +366,7 @@ function* run(input: UniformCostInput): Generator<AlgorithmFrame> {
             },
             highlightedLines: [LINE_OFFSET + 11],
             description: `Doorloop de opvolgers van "${current.stateId}".`,
+            explanation: `We expanderen "${current.stateId}" door alle aangrenzende knopen met hun stapkost te bekijken: [${successors.map(su => `${su.to} (k=${su.weight})`).join(', ')}]. Voor elke opvolger maken we een nieuw kandidaatplan in 𝑓 met de opgetelde totale padkost vanaf "${startId}".`,
         }
 
         for (const { id: edgeId, to: s, weight } of successors) {
@@ -388,6 +403,7 @@ function* run(input: UniformCostInput): Generator<AlgorithmFrame> {
                 description: `Voeg nieuw plan toe: pad ${childPlan.path.join(
                     ' → ',
                 )} met totale kost g=${newCost}.`,
+                explanation: `We voegen een nieuw plan voor "${s}" toe aan de open lijst 𝑓 met pad ${childPlan.path.join(' → ')}. De nieuwe totale padkost is g = g(${current.stateId}) + ${weight} = ${current.cost} + ${weight} = ${newCost} (kortste bekende kost g[${s}] is nu ${fmt(g[s])}). ${closed.has(s) ? `Let op: "${s}" zit al in closed; dit plan komt wel in 𝑓, maar zal straks bij de closed-controle worden overgeslagen als het gekozen wordt.` : 'Dit plan blijft in 𝑓 staan en wordt geëxpandeerd zodra het de laagste totale padkost g van alle open plannen heeft.'}`,
             }
         }
     }
@@ -402,6 +418,7 @@ function* run(input: UniformCostInput): Generator<AlgorithmFrame> {
         highlightedLines: [LINE_OFFSET + 16],
         description:
             'Open lijst is leeg en doel niet bereikt → error: geen oplossing gevonden.',
+        explanation: `De while-lus eindigt omdat de open lijst 𝑓 leeg is, terwijl alle bereikbare toestanden (${[...closed].join(', ') || 'geen'}) zijn geëxpandeerd zonder "${goalId}" tegen te komen. Er bestaat dus geen pad van "${startId}" naar "${goalId}" en het algoritme geeft "error: geen oplossing gevonden" terug.`,
     }
 }
 

@@ -1,3 +1,4 @@
+import { Moon, Sun } from 'lucide-react'
 import { useVisualizerStore } from '@/store/useVisualizerStore'
 import type { AlgorithmCategory } from '@/algorithms/shared/types'
 
@@ -14,8 +15,10 @@ export default function Sidebar() {
         algorithms,
         selectedAlgorithm,
         selectedInputId,
+        darkMode,
         selectAlgorithm,
         selectAlgorithmInput,
+        toggleDarkMode,
     } = useVisualizerStore()
 
     const grouped = algorithms.reduce<Record<string, typeof algorithms>>((acc, algo) => {
@@ -25,17 +28,28 @@ export default function Sidebar() {
     }, {})
 
     return (
-        <aside className="w-64 h-full bg-white border-r border-neutral-200 flex flex-col p-5 gap-7 overflow-y-auto shadow-sm">
-            <div>
-                <h1 className="text-neutral-950 font-bold text-lg tracking-tight">HOGENT - CCSA</h1>
-                <p className="mt-1 text-xs text-neutral-500 font-medium">
-                    Algoritme visualisatie
-                </p>
+        <aside className="w-64 h-full bg-white dark:bg-neutral-900 border-l border-neutral-200 dark:border-neutral-800 flex flex-col p-5 gap-7 overflow-y-auto shadow-sm transition-colors">
+            <div className="flex items-start justify-between gap-2">
+                <div>
+                    <h1 className="text-neutral-950 dark:text-neutral-100 font-bold text-lg tracking-tight">HOGENT - CCSA</h1>
+                    <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400 font-medium">
+                        Algoritme visualisatie
+                    </p>
+                </div>
+                <button
+                    type="button"
+                    onClick={toggleDarkMode}
+                    aria-label={darkMode ? 'Schakel naar lichte modus' : 'Schakel naar donkere modus'}
+                    title={darkMode ? 'Lichte modus' : 'Donkere modus'}
+                    className="p-2 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-neutral-700 dark:text-amber-300 hover:bg-neutral-100 dark:hover:bg-neutral-700 transition-colors shrink-0 cursor-pointer"
+                >
+                    {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+                </button>
             </div>
 
             {Object.entries(grouped).map(([category, algos]) => (
                 <div key={category}>
-                    <p className="text-neutral-400 text-xs font-bold uppercase tracking-widest mb-2">
+                    <p className="text-neutral-400 dark:text-neutral-500 text-xs font-bold uppercase tracking-widest mb-2">
                         {CATEGORY_LABELS[category as AlgorithmCategory]}
                     </p>
                     <ul className="flex flex-col gap-1">
@@ -46,21 +60,21 @@ export default function Sidebar() {
                                     className={`w-full text-left px-3 py-2 rounded-lg text-sm font-semibold transition-colors
                     ${selectedAlgorithm?.id === algo.id
                                         ? 'bg-blue-600 text-white shadow-sm'
-                                        : 'text-neutral-700 hover:bg-neutral-100 hover:text-neutral-950'}`}
+                                        : 'text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 hover:text-neutral-950 dark:hover:text-white'}`}
                                 >
                                     {algo.name}
                                 </button>
 
                                 {selectedAlgorithm?.id === algo.id && algo.inputs.length > 1 && (
-                                    <div className="mt-1 ml-3 flex flex-col gap-1 border-l border-neutral-200 pl-2">
+                                    <div className="mt-1 ml-3 flex flex-col gap-1 border-l border-neutral-200 dark:border-neutral-700 pl-2">
                                         {algo.inputs.map(inputOption => (
                                             <button
                                                 key={inputOption.id}
                                                 onClick={() => selectAlgorithmInput(inputOption.id)}
                                                 className={`w-full rounded-md px-2 py-1 text-left text-xs font-medium transition-colors ${
                                                     selectedInputId === inputOption.id
-                                                        ? 'bg-blue-50 text-blue-700'
-                                                        : 'text-neutral-500 hover:bg-neutral-100 hover:text-neutral-800'
+                                                        ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300'
+                                                        : 'text-neutral-500 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 hover:text-neutral-800 dark:hover:text-neutral-200'
                                                 }`}
                                             >
                                                 {inputOption.name}
@@ -73,12 +87,12 @@ export default function Sidebar() {
                     </ul>
                 </div>
             ))}
-            <div className="mt-auto flex justify-between items-center gap-3 pt-4 border-t border-neutral-200">
+            <div className="mt-auto flex justify-between items-center gap-3 pt-4 border-t border-neutral-200 dark:border-neutral-800">
                 <a
                     href="https://github.com/HoGentTIN/ccsa-visualisatie"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-neutral-400 hover:text-neutral-700 transition-colors"
+                    className="text-neutral-400 dark:text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-200 transition-colors"
                     aria-label="Bekijk de GitHub repository"
                 >
                     {/* Simple GitHub icon (SVG) */}
@@ -98,7 +112,12 @@ export default function Sidebar() {
                     </svg>
                 </a>
 
-                <img src="./HOGENT_logo.png" width={64} height={64} alt="HOGENT logo" />
+                <img
+                    src={darkMode ? './HOGENT_logo_wit.png' : './HOGENT_logo.png'}
+                    width={64}
+                    height={64}
+                    alt="HOGENT logo"
+                />
             </div>
         </aside>
     )
