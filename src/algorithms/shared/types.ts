@@ -23,6 +23,8 @@ export interface ArrayElement {
     id: string
     value: number
     status: 'default' | 'active' | 'comparing' | 'sorted'
+    /** Optional visual placeholder (e.g. vacated slot holding `x` during insertion sort). */
+    isPlaceholder?: boolean
 }
 
 export interface SearchArrayElement {
@@ -37,6 +39,10 @@ export type VisualState =
     edges: GraphEdgeState[]
     /** Optional heuristic values per node; used by graph-based search algorithms (e.g. A*). */
     heuristic?: Record<string, number>
+    /** Optional start node ID for visual highlighting (e.g. search algorithms). */
+    startId?: string
+    /** Optional goal node ID for visual highlighting (e.g. A*, UCS, DLS). */
+    goalId?: string
 }
     | { type: 'array'; elements: ArrayElement[] }
     | {
@@ -64,6 +70,8 @@ export interface AlgorithmFrame {
     variables: VariableMap
     highlightedLines: number[]
     description: string
+    /** Uitgebreide uitleg bij deze stap: wat er precies gebeurt en waarom deze keuze/kant wordt gemaakt. */
+    explanation?: string
     callStack?: CallStackFrame[]
 }
 

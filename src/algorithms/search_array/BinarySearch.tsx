@@ -57,6 +57,7 @@ function* run(input: Input): Generator<AlgorithmFrame> {
         variables: { zoekItem, rij: [...rij], n },
         highlightedLines: [LINE_OFFSET + 1],
         description: `Start ZOEKbINAIR(zoekItem=${zoekItem}, rij) met n = ${n}.`,
+        explanation: `We starten binair zoeken om ${zoekItem} op te sporen in een gesorteerde rij van lengte n = ${n}. Doordat rij oplopend gesorteerd is, kunnen we elke stap het midden vergelijken en meteen een hele helft uitsluiten.`,
     }
 
     // l ← 0
@@ -66,6 +67,7 @@ function* run(input: Input): Generator<AlgorithmFrame> {
         variables: { zoekItem, rij: [...rij], n, l, r },
         highlightedLines: [LINE_OFFSET + 2],
         description: 'Initialiseer l ← 0 (linkergrens).',
+        explanation: `We zetten de linkergrens l op 0, de eerste index van rij. Samen met r bakent [l..r] het zoekgebied af waarin zoekItem = ${zoekItem} nog kan staan.`,
     }
 
     // r ← n − 1
@@ -75,6 +77,10 @@ function* run(input: Input): Generator<AlgorithmFrame> {
         variables: { zoekItem, rij: [...rij], n, l, r },
         highlightedLines: [LINE_OFFSET + 3],
         description: `Initialiseer r ← n − 1 = ${r} (rechtergrens).`,
+        explanation:
+            n === 0
+                ? `De rij is leeg (n = 0), dus r wordt n − 1 = ${r}.`
+                : `We zetten de rechtergrens r op n − 1 = ${r}, de laatste geldige index van rij. Het volledige zoekgebied [l..r] = [${l}..${r}] bevat aan het begin alle ${n} elementen.`,
     }
 
     // while l ≠ r do
@@ -93,6 +99,9 @@ function* run(input: Input): Generator<AlgorithmFrame> {
             },
             highlightedLines: [LINE_OFFSET + 4],
             description: `Controleer while: l=${l} ≠ r=${r}?`,
+            explanation: cond
+                ? `Omdat l = ${l} en r = ${r} verschillen, bevat het zoekinterval [${l}..${r}] nog meerdere mogelijke posities voor ${zoekItem}. We moeten dus opnieuw in tweeën splitsen.`
+                : `Omdat l = ${l} gelijk is aan r = ${r}, is het zoekinterval gekrompen tot één enkele kandidaatindex (${l}). Verdere halvering is niet meer nodig en de lus mag stoppen.`,
         }
 
         if (!cond) {
@@ -103,6 +112,7 @@ function* run(input: Input): Generator<AlgorithmFrame> {
                 highlightedLines: [LINE_OFFSET + 4],
                 description:
                     'While-voorwaarde is FALSE → er blijft precies één kandidaatindex over.',
+                explanation: `De lus eindigt omdat l = r = ${l}. Doordat we in elke stap alleen posities weggooiden waar ${zoekItem} onmogelijk kon staan, is index ${l} de enige overgebleven kandidaat.`,
             }
             break
         }
@@ -121,6 +131,7 @@ function* run(input: Input): Generator<AlgorithmFrame> {
             },
             highlightedLines: [LINE_OFFSET + 5],
             description: `Bereken m ← ⌊(l + r)/2⌋ = ⌊(${l} + ${r})/2⌋ = ${m}.`,
+            explanation: `We kiezen het midden m = ${m} van het huidige zoekinterval [${l}..${r}]. Door naar beneden af te ronden geldt l ≤ m < r (zolang l < r), waardoor het interval in elke iteratie gegarandeerd kleiner wordt.`,
         }
 
         // if rij[m] < zoekItem then ...
@@ -141,6 +152,9 @@ function* run(input: Input): Generator<AlgorithmFrame> {
             },
             highlightedLines: [LINE_OFFSET + 6],
             description: `Vergelijk rij[m]=${valueAtM} met zoekItem=${zoekItem}: ${valueAtM} < ${zoekItem}?`,
+            explanation: isLess
+                ? `We vergelijken rij[${m}] = ${valueAtM} met zoekItem = ${zoekItem}. Omdat ${valueAtM} < ${zoekItem} en rij gesorteerd is, zijn alle elementen links van en inclusief index ${m} ook kleiner dan ${zoekItem}; we kunnen dus alleen rechts verder zoeken.`
+                : `We vergelijken rij[${m}] = ${valueAtM} met zoekItem = ${zoekItem}. Omdat ${valueAtM} ≥ ${zoekItem} en rij gesorteerd is, ligt het eerste voorkomen van ${zoekItem} nooit strikt rechts van index ${m}; we zoeken links verder en houden m wel als kandidaat.`,
         }
 
         if (isLess) {
@@ -161,6 +175,7 @@ function* run(input: Input): Generator<AlgorithmFrame> {
                 },
                 highlightedLines: [LINE_OFFSET + 7],
                 description: `JA → zoek in de rechterhelft: l ← m + 1 = ${m} + 1 = ${l}.`,
+                explanation: `We schuiven de linkergrens l op van ${oldL} naar m + 1 = ${l}. Omdat rij[${m}] = ${valueAtM} < ${zoekItem} en de array oplopend gesorteerd is, zijn alle waarden in [${oldL}..${m}] te klein en kunnen we de hele linkerhelft (inclusief m) veilig weggooien.`,
             }
         } else {
             // r ← m
@@ -180,6 +195,7 @@ function* run(input: Input): Generator<AlgorithmFrame> {
                 },
                 highlightedLines: [LINE_OFFSET + 8],
                 description: `NEE → zoek in de linkerhelft (inclusief m): r ← m = ${m}.`,
+                explanation: `We verlagen de rechtergrens r van ${oldR} naar m = ${r}. Omdat rij[${m}] = ${valueAtM} ≥ ${zoekItem} en de array oplopend gesorteerd is, kunnen alle elementen rechts van m veilig worden weggegooid; index m blijft wel behouden omdat rij[${m}] gelijk kan zijn aan ${zoekItem} (en zo vinden we bij dubbele waarden het eerste voorkomen).`,
             }
         }
     }
@@ -193,6 +209,7 @@ function* run(input: Input): Generator<AlgorithmFrame> {
             variables: { zoekItem, rij: [...rij], n, index },
             highlightedLines: [LINE_OFFSET + 9, LINE_OFFSET + 11],
             description: 'Lege rij: zoekItem kan niet voorkomen → index ← -1.',
+            explanation: `Omdat rij leeg is (n = 0), is er geen enkele positie om met ${zoekItem} te vergelijken. We geven daarom meteen -1 terug.`,
         }
     } else {
         // if rij[l] = zoekItem then ...
@@ -212,6 +229,9 @@ function* run(input: Input): Generator<AlgorithmFrame> {
             },
             highlightedLines: [LINE_OFFSET + 9],
             description: `Controleer: rij[l]=${valueAtL} = zoekItem=${zoekItem}?`,
+            explanation: isEqual
+                ? `We controleren de enige overgebleven kandidaat rij[${l}] = ${valueAtL}. Die is gelijk aan zoekItem = ${zoekItem}, dus we hebben de waarde gevonden.`
+                : `We controleren de enige overgebleven kandidaat rij[${l}] = ${valueAtL}. Die verschilt van zoekItem = ${zoekItem}; omdat alle andere posities eerder veilig zijn uitgesloten, komt ${zoekItem} niet in rij voor.`,
         }
 
         if (isEqual) {
@@ -221,6 +241,7 @@ function* run(input: Input): Generator<AlgorithmFrame> {
                 variables: { zoekItem, rij: [...rij], n, l, index },
                 highlightedLines: [LINE_OFFSET + 10],
                 description: `JA → index ← l = ${l}.`,
+                explanation: `Omdat rij[${l}] = ${valueAtL} overeenkomt met zoekItem = ${zoekItem}, slaan we index = ${l} op als resultaat. Door steeds r ← m te kiezen bij gelijkheid is dit gegarandeerd het eerste voorkomen.`,
             }
         } else {
             index = -1
@@ -229,6 +250,7 @@ function* run(input: Input): Generator<AlgorithmFrame> {
                 variables: { zoekItem, rij: [...rij], n, l, index },
                 highlightedLines: [LINE_OFFSET + 12],
                 description: `NEE → zoekItem komt niet voor → index ← -1.`,
+                explanation: `Ook de laatste overgebleven positie rij[${l}] = ${valueAtL} is niet gelijk aan ${zoekItem}. Daarom bestaat ${zoekItem} niet in rij en zetten we index op -1.`,
             }
         }
     }
@@ -239,6 +261,10 @@ function* run(input: Input): Generator<AlgorithmFrame> {
         variables: { zoekItem, rij: [...rij], n, l, r, index },
         highlightedLines: [LINE_OFFSET + 13],
         description: `Geef index terug: ${index}.`,
+        explanation:
+            index >= 0
+                ? `Het algoritme is klaar en geeft index = ${index} terug, de positie waar ${zoekItem} voor het eerst voorkomt in rij.`
+                : `Het algoritme is klaar en geeft index = -1 terug om aan te geven dat ${zoekItem} niet in rij aanwezig is.`,
     }
 }
 

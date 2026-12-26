@@ -9,7 +9,7 @@ export default function CanvasRouter() {
 
     if (!selectedAlgorithm) {
         return (
-            <div className="h-full flex items-center justify-center text-neutral-600 text-sm">
+            <div className="h-full flex items-center justify-center text-neutral-600 dark:text-neutral-400 text-sm bg-white dark:bg-neutral-950">
                 Select an algorithm to begin
             </div>
         )
@@ -17,7 +17,7 @@ export default function CanvasRouter() {
 
     if (!frame) {
         return (
-            <div className="h-full flex items-center justify-center text-neutral-500 text-sm">
+            <div className="h-full flex items-center justify-center text-neutral-500 dark:text-neutral-400 text-sm bg-white dark:bg-neutral-950">
                 Loading…
             </div>
         )

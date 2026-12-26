@@ -106,7 +106,18 @@ function* run(input: DepthLimitedInput): Generator<AlgorithmFrame> {
     const getCallStack = () => [...callStack]
 
     const pushFrame = (frame: AlgorithmFrame) => {
-        frames.push(frame)
+        if (frame.visual.type === 'graph') {
+            frames.push({
+                ...frame,
+                visual: {
+                    ...frame.visual,
+                    startId,
+                    goalId,
+                },
+            })
+        } else {
+            frames.push(frame)
+        }
     }
 
     // Visuele helpers ----------------------------------------------------------
@@ -159,6 +170,7 @@ function* run(input: DepthLimitedInput): Generator<AlgorithmFrame> {
             },
             highlightedLines: [DLS_OFFSET + 1], // first line in body: if goalTest...
             description: `Aanroep DLSRECURSIVE op toestand "${plan.stateId}" met d=${depth}`,
+            explanation: `We roepen DLSRECURSIVE recursief aan voor het huidige plan met eindtoestand "${plan.stateId}" (pad: ${plan.path.join(' → ')}) en resterende diepte d = ${depth}. De parameter d geeft aan hoeveel stappen we vanaf "${plan.stateId}" nog dieper mogen afdalen voordat we de dieptegrens bereiken.`,
             callStack: getCallStack(),
         })
 
@@ -178,6 +190,7 @@ function* run(input: DepthLimitedInput): Generator<AlgorithmFrame> {
             },
             highlightedLines: [DLS_OFFSET + 1],
             description: `Controleer doeltoestand: P.goalTest(${plan.stateId}) = ${isGoal}`,
+            explanation: `We testen eerst of "${plan.stateId}" gelijk is aan de doelknoop "${goalId}". Dit gebeurt vóór de dieptecontrole (d = ${depth}), zodat we een oplossing die precies op de maximale diepte ligt nog steeds vinden en teruggeven. Resultaat: P.goalTest(${plan.stateId}) = ${isGoal}.`,
             callStack: getCallStack(),
         })
 
@@ -195,6 +208,7 @@ function* run(input: DepthLimitedInput): Generator<AlgorithmFrame> {
                 },
                 highlightedLines: [DLS_OFFSET + 2], // return getActionSeq(c)
                 description: `Doel bereikt! getActionSeq(c) = ${plan.path.join(' → ')}`,
+                explanation: `De doeltest slaagde: "${plan.stateId}" is de doelknoop "${goalId}" (gevonden met nog d = ${depth} over). Daarom stoppen we direct met verder zoeken in deze tak en geven we het volledige pad ${plan.path.join(' → ')} als oplossing terug via getActionSeq(c).`,
                 callStack: getCallStack(),
             })
             callStack.pop()
@@ -216,6 +230,9 @@ function* run(input: DepthLimitedInput): Generator<AlgorithmFrame> {
             },
             highlightedLines: [DLS_OFFSET + 4], // if 𝑑 = 0 then
             description: `Controleer diepte: d = ${depth} → ${atBoundary ? 'grens bereikt' : 'nog ruimte'}`,
+            explanation: atBoundary
+                ? `Toestand "${plan.stateId}" is niet het doel en de resterende diepte is d = 0. Omdat we onze dieptegrens bereikt hebben, mogen we vanaf hier geen opvolgers meer verkennen (anders zouden we dieper gaan dan maximaal toegestaan).`
+                : `Toestand "${plan.stateId}" is niet het doel, maar met d = ${depth} (> 0) mogen we nog dieper afdalen. We kunnen dus de opvolgers van "${plan.stateId}" verkennen met diepte d − 1 = ${depth - 1}.`,
             callStack: getCallStack(),
         })
 
@@ -233,6 +250,7 @@ function* run(input: DepthLimitedInput): Generator<AlgorithmFrame> {
                 },
                 highlightedLines: [DLS_OFFSET + 5], // return "hit boundary"
                 description: `Diepte-grens bereikt bij toestand "${plan.stateId}" → "hit boundary"`,
+                explanation: `Bij "${plan.stateId}" is d = 0: het zoeken botste op de grens. We keren terug met "hit boundary" in plaats van "error: geen oplossing gevonden", omdat er voorbij deze diepte mogelijk nog wel een pad naar "${goalId}" bestaat. Zo kan het algoritme (en eventueel iterative deepening) onderscheid maken tussen "echt geen oplossing" en "afgekapt door de dieptegrens".`,
                 callStack: getCallStack(),
             })
             callStack.pop()
@@ -254,6 +272,7 @@ function* run(input: DepthLimitedInput): Generator<AlgorithmFrame> {
             },
             highlightedLines: [DLS_OFFSET + 6],
             description: `Initialiseer boundaryHit ← false`,
+            explanation: `We zetten de vlag boundaryHit op false voor deze oproep op "${plan.stateId}" (d = ${depth}). Tijdens het verkennen van alle opvolgers onthouden we hiermee of minstens één subboom de dieptegrens raakt ("hit boundary"). Dat bepaalt na de lus wat we teruggeven als geen enkele opvolger een oplossing vindt.`,
             callStack: getCallStack(),
         })
 
@@ -274,6 +293,7 @@ function* run(input: DepthLimitedInput): Generator<AlgorithmFrame> {
             description: `Doorloop alle opvolgers van "${plan.stateId}": [${successors
                 .map(su => su.s)
                 .join(', ')}]`,
+            explanation: `We vragen alle opvolgers van "${plan.stateId}" op: [${successors.map(su => su.s).join(', ')}]. Omdat diepte-gelimiteerd zoeken geen closed-lijst gebruikt, worden alle directe buren in de ongerichte graaf één voor één diepte-eerst geprobeerd; de dieptegrens d = ${depth} voorkomt dat het zoeken oneindig doorgaat.`,
             callStack: getCallStack(),
         })
 
@@ -301,6 +321,7 @@ function* run(input: DepthLimitedInput): Generator<AlgorithmFrame> {
                 description: `Maak child-plan: (${plan.stateId}) --${a}→ (${s}), pad: ${childPlan.path.join(
                     ' → ',
                 )}`,
+                explanation: `We breiden het huidige plan (${plan.path.join(' → ')}) uit met actie "${a}" naar opvolger "${s}", wat het nieuwe child-plan met pad ${childPlan.path.join(' → ')} oplevert. Zo bouwen we stap voor stap een diepere tak op die we zometeen recursief gaan onderzoeken.`,
                 callStack: getCallStack(),
             })
 
@@ -319,6 +340,7 @@ function* run(input: DepthLimitedInput): Generator<AlgorithmFrame> {
                 description: `Recursieve oproep: DLSRECURSIVE(child, P, d − 1) met d − 1 = ${
                     depth - 1
                 }`,
+                explanation: `We dalen diepte-eerst af in het child-plan naar "${childPlan.stateId}" (pad: ${childPlan.path.join(' → ')}) en verlagen de resterende diepte van ${depth} naar d − 1 = ${depth - 1}. Omdat we één stap dieper gaan, hebben we vanaf "${childPlan.stateId}" één stap minder budget over.`,
                 callStack: getCallStack(),
             })
 
@@ -341,6 +363,7 @@ function* run(input: DepthLimitedInput): Generator<AlgorithmFrame> {
                     },
                     highlightedLines: [DLS_OFFSET + 10],
                     description: `Resultaat van child "${childPlan.stateId}" is "hit boundary" → boundaryHit ← true`,
+                    explanation: `De recursieve zoektocht via "${childPlan.stateId}" meldde dat het zoeken botste op de grens ("hit boundary"). We zetten boundaryHit op true, maar stoppen de lus niet meteen: een andere opvolger van "${plan.stateId}" kan binnen de dieptegrens d = ${depth} nog steeds een oplossing vinden.`,
                     callStack: getCallStack(),
                 })
             } else if (sol.kind === 'solution') {
@@ -358,6 +381,7 @@ function* run(input: DepthLimitedInput): Generator<AlgorithmFrame> {
                     },
                     highlightedLines: [DLS_OFFSET + 12],
                     description: `Effectieve oplossing gevonden via child "${childPlan.stateId}" → return oplossing`,
+                    explanation: `De recursieve oproep op "${childPlan.stateId}" vond een echte oplossing (${sol.path.join(' → ')}). Omdat het algoritme tevreden is met de eerste gevonden oplossing binnen diepte d, geven we dit pad meteen terug aan de aanroeper en slaan we eventuele resterende opvolgers van "${plan.stateId}" over.`,
                     callStack: getCallStack(),
                 })
                 callStack.pop()
@@ -377,6 +401,7 @@ function* run(input: DepthLimitedInput): Generator<AlgorithmFrame> {
                     },
                     highlightedLines: [DLS_OFFSET + 11],
                     description: `Child "${childPlan.stateId}" gaf "error: geen oplossing gevonden" → verder zoeken`,
+                    explanation: `De tak via "${childPlan.stateId}" leverde "error: geen oplossing gevonden" op, wat betekent dat daarbinnen geen oplossing is en de dieptegrens daar ook niet werd geraakt. We laten boundaryHit dus ongewijzigd en gaan verder met de volgende opvolger van "${plan.stateId}".`,
                     callStack: getCallStack(),
                 })
             }
@@ -398,6 +423,9 @@ function* run(input: DepthLimitedInput): Generator<AlgorithmFrame> {
             description: boundaryHit
                 ? `Minstens één recursieve oproep heeft de diepte-grens geraakt → return "hit boundary"`
                 : `Geen grenzen geraakt en geen oplossing gevonden → return "error: geen oplossing gevonden"`,
+            explanation: boundaryHit
+                ? `Alle opvolgers van "${plan.stateId}" zijn geprobeerd zonder oplossing, maar boundaryHit is true: minstens één tak botste op de dieptegrens. Daarom geven we "hit boundary" terug en niet "error: geen oplossing gevonden", want dieper zoeken kan nog steeds een oplossing opleveren.`
+                : `Alle opvolgers van "${plan.stateId}" zijn volledig uitputtend doorzocht (boundaryHit is false) en geen enkele vond "${goalId}". Omdat de dieptegrens nergens is geraakt, weten we zeker dat er vanuit "${plan.stateId}" geen oplossing bestaat en geven we "error: geen oplossing gevonden" terug.`,
             callStack: getCallStack(),
         })
 
@@ -428,6 +456,7 @@ function* run(input: DepthLimitedInput): Generator<AlgorithmFrame> {
         },
         highlightedLines: [TOP_OFFSET, TOP_OFFSET + 1], // comment + function header
         description: `Start DEPTHLIMITEDSEARCH met max diepte d = ${maxDepth}`,
+        explanation: `We starten diepte-gelimiteerd zoeken van startknoop "${startId}" naar doelknoop "${goalId}" met een maximale diepte van d = ${maxDepth}. Het algoritme zoekt diepte-eerst, maar stopt in elke tak zodra d = 0 zodat het niet te diep of eindeloos in de graaf blijft afdalen.`,
         callStack: getCallStack(),
     })
 
@@ -442,6 +471,7 @@ function* run(input: DepthLimitedInput): Generator<AlgorithmFrame> {
         },
         highlightedLines: [TOP_OFFSET + 2], // c ← ...
         description: `c ← nieuw plan gebaseerd op initiële toestand "${startId}"`,
+        explanation: `We maken het startplan c aan met alleen de initiële toestand "${startId}" (pad: ${initialPlan.path.join(' → ')}). Alle verdere plannen tijdens de recursie worden opgebouwd door dit pad telkens met één opvolger uit te breiden.`,
         callStack: getCallStack(),
     })
 
@@ -457,6 +487,7 @@ function* run(input: DepthLimitedInput): Generator<AlgorithmFrame> {
         },
         highlightedLines: [TOP_OFFSET + 3], // return DlsRecursive(c, P, d)
         description: `Roep DLSRECURSIVE(c, P, d) aan`,
+        explanation: `We starten de recursieve zoekprocedure vanaf het initiële plan c (toestand "${initialPlan.stateId}") met het volledige dieptebudget d = ${maxDepth}. Het resultaat van deze oproep bepaalt direct de uitkomst van DEPTHLIMITEDSEARCH: een oplossing, "hit boundary" of "error: geen oplossing gevonden".`,
         callStack: getCallStack(),
     })
 
@@ -477,6 +508,7 @@ function* run(input: DepthLimitedInput): Generator<AlgorithmFrame> {
             },
             highlightedLines: [TOP_OFFSET + 4],
             description: `DEPTHLIMITEDSEARCH eindigt met oplossing: ${result.path.join(' → ')}`,
+            explanation: `Binnen de maximale diepte d = ${maxDepth} is een geldig pad naar "${goalId}" gevonden: ${result.path.join(' → ')} (diepte ${result.path.length - 1}). Let op: diepte-gelimiteerd zoeken geeft de eerstgevonden oplossing terug, die binnen de grens niet per se het kortste pad hoeft te zijn.`,
             callStack: getCallStack(),
         })
     } else if (result.kind === 'hit-boundary') {
@@ -492,6 +524,7 @@ function* run(input: DepthLimitedInput): Generator<AlgorithmFrame> {
             highlightedLines: [TOP_OFFSET + 4],
             description:
                 'DEPTHLIMITEDSEARCH eindigt met "hit boundary" — mogelijk oplossing bij grotere diepte',
+            explanation: `Er is geen oplossing gevonden binnen diepte d = ${maxDepth}, maar tijdens het zoeken botste het algoritme minstens één keer op de dieptegrens ("hit boundary"). Dat is bewust iets anders dan "error: geen oplossing gevonden": de zoekruimte voorbij diepte ${maxDepth} is nog niet verkend, dus een grotere waarde voor d kan mogelijk nog wel een pad naar "${goalId}" opleveren.`,
             callStack: getCallStack(),
         })
     } else {
@@ -507,6 +540,7 @@ function* run(input: DepthLimitedInput): Generator<AlgorithmFrame> {
             highlightedLines: [TOP_OFFSET + 4],
             description:
                 'DEPTHLIMITEDSEARCH eindigt met "error: geen oplossing gevonden" voor deze diepte',
+            explanation: `Het algoritme eindigt met "error: geen oplossing gevonden": de volledige bereikbare zoekruimte is verkend zonder "${goalId}" te vinden en zonder ergens op de dieptegrens d = ${maxDepth} te botsen. Daarmee weten we zeker dat het doel niet bereikbaar is vanuit "${startId}" (in tegenstelling tot "hit boundary", waarbij dieper zoeken nog zin heeft).`,
             callStack: getCallStack(),
         })
     }

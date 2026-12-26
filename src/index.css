@@ -1,11 +1,18 @@
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap');
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
     font-family: 'Montserrat', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     color: #111827;
     background: #ffffff;
+}
+
+html.dark {
+    color: #f3f4f6;
+    background: #0a0a0a;
+    color-scheme: dark;
 }
 
 body {
@@ -14,6 +21,12 @@ body {
     background: #ffffff;
     color: #111827;
 }
+
+html.dark body {
+    background: #0a0a0a;
+    color: #f3f4f6;
+}
+
 /* CodeMirror execution line highlight */
 .cm-exec-line {
     background-color: rgba(250, 204, 21, 0.16) !important;
@@ -22,6 +35,15 @@ body {
 .cm-exec-line span {
     color: rgb(133, 77, 14) !important;
 }
+
+html.dark .cm-exec-line {
+    background-color: rgba(250, 204, 21, 0.2) !important;
+    border-left: 2px solid rgba(250, 204, 21, 0.85);
+}
+html.dark .cm-exec-line span {
+    color: rgb(254, 240, 138) !important;
+}
+
 /* Remove default CodeMirror focus outline — our shell handles layout */
 .cm-editor {
     height: 100%;
@@ -30,6 +52,24 @@ body {
 .cm-scroller {
     font-family: 'JetBrains Mono', 'Fira Code', monospace;
     font-size: 13px;
+}
+
+/* React Flow controls in light/dark mode */
+.react-flow__controls-button {
+    background-color: #ffffff !important;
+    border-bottom-color: #e5e7eb !important;
+    fill: #374151 !important;
+}
+.react-flow__controls-button:hover {
+    background-color: #f3f4f6 !important;
+}
+html.dark .react-flow__controls-button {
+    background-color: #1f2937 !important;
+    border-bottom-color: #374151 !important;
+    fill: #e5e7eb !important;
+}
+html.dark .react-flow__controls-button:hover {
+    background-color: #374151 !important;
 }
 
 code,

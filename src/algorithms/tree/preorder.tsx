@@ -83,6 +83,7 @@ function* run(input: PreOrderInput): Generator<AlgorithmFrame> {
         variables: { wortel: rootId },
         highlightedLines: [3, 4],
         description: `Start PREORDE met wortel "${rootId}"`,
+        explanation: `We starten PREORDE bij de wortel "${rootId}". De bezoekvolgorde visitOrder en de callstack zijn nog leeg. Elke boomdoorloop begint bij de wortel, omdat alle andere knopen via ouder-kindverbindingen uitsluitend vanuit de wortel bereikbaar zijn.`,
         callStack: getCallStack(),
     }
 
@@ -101,6 +102,7 @@ function* run(input: PreOrderInput): Generator<AlgorithmFrame> {
             variables: { v },
             highlightedLines: [LINE_OFFSET],
             description: `Aanroep PreOrdeRecursief(${v})`,
+            explanation: `We openen de recursieve aanroep PreOrdeRecursief(${v}) en zetten deze bovenaan de callstack (diepte ${callStack.length}). Zo behandelt het algoritme "${v}" als wortel van een eigen deelboom en onthoudt de stack waar we straks moeten verdergaan zodra deze hele deelboom klaar is.`,
             callStack: getCallStack(),
         }
 
@@ -113,6 +115,7 @@ function* run(input: PreOrderInput): Generator<AlgorithmFrame> {
             variables: { v },
             highlightedLines: [LINE_OFFSET + 1],
             description: `Bezoek knoop "${v}" (visit functie aangeroepen)`,
+            explanation: `We voeren visit("${v}") uit en voegen "${v}" als ${visitOrder.length}e knoop toe aan visitOrder (${visitOrder.join(' → ')}). Dit is de kern van pre-orde: een knoop wordt altijd bezocht vóórdat we naar haar kinderen afdalen, zodat elke ouder steeds vroeger in de uitvoer staat dan haar volledige nageslacht.`,
             callStack: getCallStack(),
         }
 
@@ -125,6 +128,7 @@ function* run(input: PreOrderInput): Generator<AlgorithmFrame> {
                 variables: { v, kinderen: [] },
                 highlightedLines: [LINE_OFFSET + 2],
                 description: `Knoop "${v}" heeft geen kinderen, klaar met deze recursie`,
+                explanation: `Knoop "${v}" is een blad en heeft een lege lijst kinderen. Omdat er geen deelbomen onder "${v}" hangen om verder in af te dalen, wordt de for-lus nul keer uitgevoerd en kan deze recursieve aanroep direct terugkeren naar de ouder.`,
                 callStack: getCallStack(),
             }
         } else {
@@ -133,6 +137,7 @@ function* run(input: PreOrderInput): Generator<AlgorithmFrame> {
                 variables: { v, kinderen: kids },
                 highlightedLines: [LINE_OFFSET + 2],
                 description: `Knoop "${v}" heeft ${kids.length} kind(eren): ${kids.join(', ')}`,
+                explanation: `Nu "${v}" zelf al bezocht is, bekijken we haar ${kids.length === 1 ? 'kind' : `${kids.length} kinderen`}: [${kids.join(', ')}]. Volgens pre-orde moeten we nu eerst elk kind (met haar volledige deelboom) van links naar rechts verwerken voordat we terugkeren naar de ouder van "${v}".`,
                 callStack: getCallStack(),
             }
 
@@ -147,6 +152,7 @@ function* run(input: PreOrderInput): Generator<AlgorithmFrame> {
                     variables: { v, w, kinderen: kids },
                     highlightedLines: [LINE_OFFSET + 3],
                     description: `Ga recursief naar kind "${w}"`,
+                    explanation: `We volgen de tak van "${v}" naar kind "${w}" (kind ${kids.indexOf(w) + 1} van ${kids.length} in [${kids.join(', ')}]) en bereiden PreOrdeRecursief(${w}) voor. Pre-orde daalt meteen dieper af in het huidige kind in plaats van eerst alle broertjes/zusjes te bezoeken, zodat de deelboom van "${w}" aaneengesloten in visitOrder komt.`,
                     callStack: getCallStack(),
                 }
 
@@ -161,6 +167,7 @@ function* run(input: PreOrderInput): Generator<AlgorithmFrame> {
                     variables: { v, w },
                     highlightedLines: [LINE_OFFSET + 3],
                     description: `Terug van recursie naar kind "${w}", ga verder met andere kinderen`,
+                    explanation: `De recursieve aanroep voor "${w}" (en heel haar deelboom) is afgelopen; de huidige bezoekvolgorde is ${visitOrder.join(' → ')}. Dankzij de callstack zijn we terug in de for-lus van "${v}". ${kids.indexOf(w) + 1 < kids.length ? `Daarom gaan we nu verder met het volgende kind "${kids[kids.indexOf(w) + 1]}".` : `Dit was het laatste kind van "${v}", dus hierna is de for-lus voor "${v}" klaar.`}`,
                     callStack: getCallStack(),
                 }
             }
@@ -171,6 +178,7 @@ function* run(input: PreOrderInput): Generator<AlgorithmFrame> {
             variables: { v },
             highlightedLines: [LINE_OFFSET + 4],
             description: `Alle kinderen van "${v}" bezocht, klaar met deze recursie`,
+            explanation: `De for-lus van "${v}" is volledig doorlopen, dus zowel "${v}" zelf als al haar deelbomen zijn nu bezocht. PreOrdeRecursief(${v}) wordt straks van de callstack gehaald zodat het algoritme de controle kan teruggeven aan de ouder (of aan PREORDE als "${v}" de wortel is).`,
             callStack: getCallStack(),
         }
 
@@ -186,6 +194,7 @@ function* run(input: PreOrderInput): Generator<AlgorithmFrame> {
         variables: { },
         highlightedLines: [5, 11],
         description: `Klaar! Pre-order volgorde: ${visitOrder.join(' → ')}`,
+        explanation: `De recursie vanaf wortel "${rootId}" is volledig teruggekeerd en de callstack is leeg. De uiteindelijke pre-orde volgorde is ${visitOrder.join(' → ')} (${visitOrder.length} knopen). Elke knoop is precies één keer bezocht, telkens vóór haar eigen kinderen van links naar rechts.`,
         callStack: getCallStack(),
     }
 }

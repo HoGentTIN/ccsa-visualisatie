@@ -141,6 +141,7 @@ function* run(input: TopologicalSortInput): Generator<AlgorithmFrame> {
             },
             highlightedLines: [REC_OFFSET],
             description: `Aanroep DfsTopo(𝐺, ${v}, 𝐷, 𝑆).`,
+            explanation: `We starten een recursieve diepte-eerstzoektocht (DFS) vanaf knoop "${v}". De statuswaarden in D betekenen: 0 = nog niet ontdekt, 1 = momenteel bezig (op de recursiestapel) en 2 = volledig voltooid. Op dit moment is D[${v}] = ${D[v]} en bevat de voorlopige topologische lijst S = [${S.join(', ')}].`,
             callStack: getCallStack(),
         }
 
@@ -157,6 +158,7 @@ function* run(input: TopologicalSortInput): Generator<AlgorithmFrame> {
             },
             highlightedLines: [REC_OFFSET + 1],
             description: `Markeer knoop "${v}" als bezig: 𝐷[${v}] ← 1.`,
+            explanation: `We zetten D[${v}] = 1 om aan te geven dat knoop "${v}" nu actief wordt onderzocht en op de huidige recursiestapel ligt. Dit is cruciaal voor cykeldetectie: als we tijdens het verkennen van de afstammelingen opnieuw een boog naar een knoop met waarde 1 tegenkomen, weten we dat er een gerichte cykel bestaat.`,
             callStack: getCallStack(),
         }
 
@@ -172,6 +174,9 @@ function* run(input: TopologicalSortInput): Generator<AlgorithmFrame> {
             },
             highlightedLines: [REC_OFFSET + 2],
             description: `Doorloop alle buren van "${v}": [${neighbours.map(n => n.to).join(', ')}].`,
+            explanation: neighbours.length > 0
+                ? `Knoop "${v}" heeft ${neighbours.length} uitgaande buren: [${neighbours.map(n => n.to).join(', ')}]. In een topologische sortering moet "${v}" vóór al deze buren verschijnen; daarom verkennen we eerst alle buren recursief voordat we "${v}" zelf aan S toevoegen.`
+                : `Knoop "${v}" heeft geen uitgaande buren (een eindpunt in deze graaf). Er zijn dus geen afhankelijke knopen die we eerst moeten bezoeken, waardoor "${v}" meteen als voltooid gemarkeerd kan worden.`,
             callStack: getCallStack(),
         }
 
@@ -195,6 +200,7 @@ function* run(input: TopologicalSortInput): Generator<AlgorithmFrame> {
                 },
                 highlightedLines: [REC_OFFSET + 3],
                 description: `Controleer buur "${w}": is 𝐷[${w}] = 0 en nog geen cykel gedetecteerd?`,
+                explanation: `We bekijken de gerichte boog ${v} → ${w} en controleren de status van "${w}": D[${w}] = ${D[w]} (${D[w] === 0 ? 'nog niet ontdekt' : D[w] === 1 ? 'bezig op de huidige stapel' : 'al volledig voltooid'}) en cycleDetected = ${cycleDetected}. Alleen als "${w}" nog onbezocht is (D[${w}] = 0) en er nog geen cykel is gevonden, dalen we recursief af naar "${w}".`,
                 callStack: getCallStack(),
             }
 
@@ -217,6 +223,7 @@ function* run(input: TopologicalSortInput): Generator<AlgorithmFrame> {
                     },
                     highlightedLines: [REC_OFFSET + 4],
                     description: `JA: roep DfsTopo(𝐺, ${w}, 𝐷, 𝑆) recursief aan.`,
+                    explanation: `Omdat D[${w}] = 0 en cycleDetected = false, is buur "${w}" nog niet verkend. We volgen de boog ${v} → ${w} recursief zodat "${w}" en al zijn nakomelingen eerst volledig worden afgehandeld en hun plaats in S krijgen voordat "${v}" vooraan in S wordt gezet.`,
                     callStack: getCallStack(),
                 }
 
@@ -237,6 +244,9 @@ function* run(input: TopologicalSortInput): Generator<AlgorithmFrame> {
                     },
                     highlightedLines: [REC_OFFSET + 4],
                     description: `Terug uit DfsTopo voor "${w}", ga verder met andere buren van "${v}".`,
+                    explanation: cycleDetected
+                        ? `De recursieve aanroep DfsTopo voor "${w}" is teruggekeerd en er is onderweg een cykel ontdekt (cycleDetected = true). We maken de lus over de overige buren van "${v}" af zonder nog nieuwe recursieve aanroepen te starten.`
+                        : `De recursieve aanroep DfsTopo voor "${w}" is voltooid: "${w}" en alle knopen die vanuit "${w}" bereikbaar zijn, staan nu al in S = [${S.join(', ')}]. We keren terug naar "${v}" om de eventuele overige buren te controleren.`,
                     callStack: getCallStack(),
                 }
             } else if (D[w] === 1) {
@@ -256,6 +266,7 @@ function* run(input: TopologicalSortInput): Generator<AlgorithmFrame> {
                     },
                     highlightedLines: [REC_OFFSET + 5, REC_OFFSET + 6],
                     description: `Cykel ontdekt via boog ${v} → ${w} (𝐷[${w}] = 1).`,
+                    explanation: `Knoop "${w}" heeft status D[${w}] = 1, wat betekent dat "${w}" nog actief op de recursiestapel staat (dus een voorouder van "${v}" is in de huidige DFS-tak). De boog ${v} → ${w} sluit dus een gerichte cykel; in een graaf met een cykel kan geen enkele knoop in de cykel vóór alle andere staan, waardoor een topologische sortering onmogelijk is.`,
                     callStack: getCallStack(),
                 }
 
@@ -276,6 +287,7 @@ function* run(input: TopologicalSortInput): Generator<AlgorithmFrame> {
                     },
                     highlightedLines: [REC_OFFSET + 6],
                     description: `Zet cycleDetected ← true (topologische sortering niet mogelijk).`,
+                    explanation: `We zetten de globale vlag cycleDetected op true zodat alle lopende en bovenliggende DfsTopo-aanroepen weten dat er via ${v} → ${w} een cykel is gevonden en het algoritme false moet teruggeven.`,
                     callStack: getCallStack(),
                 }
             } else {
@@ -295,6 +307,9 @@ function* run(input: TopologicalSortInput): Generator<AlgorithmFrame> {
                     },
                     highlightedLines: [REC_OFFSET + 3],
                     description: `"${w}" is al verwerkt of er is al een cykel, geen recursieve oproep meer.`,
+                    explanation: cycleDetected
+                        ? `We starten geen recursieve aanroep naar "${w}" omdat er al een cykel is gedetecteerd (cycleDetected = true).`
+                        : `Knoop "${w}" heeft al status D[${w}] = 2 (voltooid), wat betekent dat "${w}" en al zijn nakomelingen al verwerkt zijn en al in S = [${S.join(', ')}] staan. Deze boog ${v} → ${w} vormt dus geen cykel (alleen een voorwaartse of dwarsboog) en "${w}" komt later in S terecht dan "${v}".`,
                     callStack: getCallStack(),
                 }
             }
@@ -313,6 +328,7 @@ function* run(input: TopologicalSortInput): Generator<AlgorithmFrame> {
             },
             highlightedLines: [REC_OFFSET + 8],
             description: `Markeer knoop "${v}" als voltooid: 𝐷[${v}] ← 2.`,
+            explanation: `Alle uitgaande buren van "${v}" zijn nu afgehandeld. We veranderen de status van "bezig" (1) naar "voltooid" (2) zodat toekomstige bogen naar "${v}" weten dat "${v}" geen cykel meer vormt en niet opnieuw bezocht hoeft te worden.`,
             callStack: getCallStack(),
         }
 
@@ -329,6 +345,7 @@ function* run(input: TopologicalSortInput): Generator<AlgorithmFrame> {
             },
             highlightedLines: [REC_OFFSET + 9],
             description: `Voeg "${v}" vooraan toe aan 𝑆 (rangnummer toegekend).`,
+            explanation: `We voegen "${v}" pas nu — nadat alle kinderen en verdere nakomelingen volledig zijn afgewerkt — vooraan toe aan S. Daardoor staat "${v}" gegarandeerd links (vóór) van al zijn buren in de lijst. De nieuwe volgorde is S = [${S.join(', ')}].`,
             callStack: getCallStack(),
         }
 
@@ -346,6 +363,7 @@ function* run(input: TopologicalSortInput): Generator<AlgorithmFrame> {
         },
         highlightedLines: [MAIN_OFFSET + 2, MAIN_OFFSET + 3],
         description: 'Initialiseer cycleDetected, 𝐷 en lege lijst 𝑆.',
+        explanation: `We zetten voor alle ${nodeIds.length} knopen (${nodeIds.join(', ')}) de status D[k] = 0 (nog niet ontdekt), maken de lijst S leeg en zetten cycleDetected = false. De drie mogelijke waarden in D worden: 0 = onbezocht, 1 = bezig (op de recursiestapel) en 2 = voltooid.`,
         callStack: getCallStack(),
     }
 
@@ -361,6 +379,7 @@ function* run(input: TopologicalSortInput): Generator<AlgorithmFrame> {
             },
             highlightedLines: [MAIN_OFFSET + 4],
             description: `Beschouw knoop s="${s}".`,
+            explanation: `De hoofdlus bekijkt elke knoop in V = [${nodeIds.join(', ')}] en onderzoekt nu s = "${s}". Zo garanderen we dat ook niet-verbonden componenten en knopen zonder inkomende bogen worden bezocht.`,
             callStack: getCallStack(),
         }
 
@@ -376,6 +395,9 @@ function* run(input: TopologicalSortInput): Generator<AlgorithmFrame> {
             },
             highlightedLines: [MAIN_OFFSET + 5],
             description: `Controleer of 𝐷[${s}] = 0 (nog niet gezien).`,
+            explanation: D[s] === 0
+                ? `Knoop "${s}" heeft status D[${s}] = 0 en is dus nog niet gezien door een eerdere DFS. Daarom moeten we vanuit "${s}" een nieuwe DFS-oproep starten.`
+                : `Knoop "${s}" heeft al status D[${s}] = ${D[s]} (${D[s] === 2 ? 'voltooid' : 'bezig'}), dus "${s}" en alle knopen die vanuit "${s}" bereikbaar zijn, zijn al via een eerdere startknoop verwerkt. We slaan "${s}" over.`,
             callStack: getCallStack(),
         }
 
@@ -391,6 +413,7 @@ function* run(input: TopologicalSortInput): Generator<AlgorithmFrame> {
                 },
                 highlightedLines: [MAIN_OFFSET + 6],
                 description: `Start DFS-topo vanaf "${s}" met DfsTopo(𝐺, ${s}, 𝐷, 𝑆).`,
+                explanation: `Omdat D[${s}] = 0 is "${s}" nog onontdekt. We starten nu DfsTopo(G, ${s}, D, S) om het volledige deel van de graaf dat vanuit "${s}" bereikbaar is te verkennen, cykels op te sporen en de bezochte knopen in omgekeerde voltooiingsvolgorde in S te plaatsen.`,
                 callStack: getCallStack(),
             }
 
@@ -407,6 +430,9 @@ function* run(input: TopologicalSortInput): Generator<AlgorithmFrame> {
                 },
                 highlightedLines: [MAIN_OFFSET + 7],
                 description: `Controleer na DfsTopo of cycleDetected = true.`,
+                explanation: cycleDetected
+                    ? `Na de DFS vanuit "${s}" staat cycleDetected op true. Dat betekent dat er in deze component een gerichte cykel is gevonden, dus we moeten direct stoppen en false teruggeven.`
+                    : `Na de DFS vanuit "${s}" is cycleDetected nog steeds false: in het verkende deel is geen cykel aangetroffen. De huidige lijst is S = [${S.join(', ')}] en we gaan verder met de volgende knoop in V.`,
                 callStack: getCallStack(),
             }
 
@@ -422,6 +448,7 @@ function* run(input: TopologicalSortInput): Generator<AlgorithmFrame> {
                     },
                     highlightedLines: [MAIN_OFFSET + 7, MAIN_OFFSET + 8],
                     description: 'Cykel gedetecteerd: topologische sortering niet mogelijk, return false.',
+                    explanation: `Omdat cycleDetected = true is tijdens de zoektocht vanaf "${s}", bevat de graaf een gerichte cykel. Een graaf met een cykel heeft geen geldige topologische volgorde (want knopen in de cykel hangen circulair van elkaar af), dus geeft het algoritme false terug.`,
                     callStack: getCallStack(),
                 }
                 return
@@ -440,6 +467,7 @@ function* run(input: TopologicalSortInput): Generator<AlgorithmFrame> {
         },
         highlightedLines: [MAIN_OFFSET + 11, MAIN_OFFSET + 12],
         description: `Klaar! Topologische volgorde gevonden: [${S.join(' → ')}].`,
+        explanation: `Alle ${nodeIds.length} knopen zijn voltooid (D[k] = 2 voor elke knoop) en er is geen enkele cykel gevonden. Omdat elke knoop pas vooraan in S werd gezet nadat al zijn buren in S stonden, wijst elke gerichte boog van links naar rechts in [${S.join(' → ')}].`,
         callStack: getCallStack(),
     }
 }

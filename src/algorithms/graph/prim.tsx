@@ -83,6 +83,7 @@ function* run(input: PrimInput): Generator<AlgorithmFrame> {
             variables: { T: [] },
             highlightedLines: [LINE_OFFSET],
             description: 'Lege graaf: geen knopen, dus geen boom.',
+            explanation: 'De invoergraaf bevat geen knopen, dus er valt geen opspannende boom te construeren. Het algoritme geeft meteen een lege verzameling bogen T = ∅ terug.',
         }
         return
     }
@@ -98,6 +99,7 @@ function* run(input: PrimInput): Generator<AlgorithmFrame> {
         },
         highlightedLines: [LINE_OFFSET + 1],
         description: 'Initialiseer 𝐷 ← [false, false, … , false] (geen enkele knoop in de boom).',
+        explanation: `We maken de logische array D aan voor alle ${nodeIds.length} knopen (${nodeIds.join(', ')}) en zetten elke waarde op false. D[k] = true zal bijhouden welke knopen al deel uitmaken van de groeiende minimale opspannende boom (MST).`,
     }
 
     // Start with node 1 if present, otherwise first node in input
@@ -114,6 +116,7 @@ function* run(input: PrimInput): Generator<AlgorithmFrame> {
         },
         highlightedLines: [LINE_OFFSET + 2],
         description: `Zet 𝐷[${startId}] ← true: startknoop "${startId}" is in de boom.`,
+        explanation: `Prim laat één enkele boom groeien vanuit een willekeurige startknoop. We kiezen knoop "${startId}" en zetten D[${startId}] = true zodat de boom nu uit {"${startId}"} bestaat. In elke volgende stap breiden we deze boom uit naar een knoop met D[v] = false.`,
     }
 
     // T ← ∅
@@ -126,6 +129,7 @@ function* run(input: PrimInput): Generator<AlgorithmFrame> {
         },
         highlightedLines: [LINE_OFFSET + 3],
         description: 'Initialiseer 𝑇 ← ∅ (nog geen bogen in de boom).',
+        explanation: `De boom bevat voorlopig alleen startknoop "${startId}" en nog geen enkele boog, dus zetten we T = ∅. Telkens als we een nieuwe knoop aansluiten, voegen we de gekozen verbindingsboog aan T toe.`,
     }
 
     // ── Hoofdlus ────────────────────────────────────────────────────────────────
@@ -140,6 +144,7 @@ function* run(input: PrimInput): Generator<AlgorithmFrame> {
             highlightedLines: [LINE_OFFSET + 4],
             description:
                 'Controleer: bestaat er een boog (u, v) met 𝐷[u] = true en 𝐷[v] = false?',
+            explanation: `We zoeken alle grensbogen die precies één uiteinde in de huidige boom hebben (D[u] = true, momenteel {${[...visited].join(', ')}}) en het andere uiteinde erbuiten (D[v] = false). Zulke bogen verbinden de boom met nieuwe knopen zonder een cykel te vormen.`,
         }
 
         let best: { from: string; to: string; edgeId: string; weight: number } | null = null
@@ -170,6 +175,11 @@ function* run(input: PrimInput): Generator<AlgorithmFrame> {
                     },
                     highlightedLines: [LINE_OFFSET + 5],
                     description: `Overweeg boog (${u}, ${v}) met gewicht ${weight} als kandidaat.`,
+                    explanation: !best
+                        ? `Boog (${u}, ${v}) met gewicht ${weight} verbindt boomknoop "${u}" (D[${u}] = true) met buitenknoop "${v}" (D[${v}] = false). Het is de eerste grenskandidaat in deze ronde, dus wordt zij onze nieuwe beste kandidaat.`
+                        : weight < best.weight
+                            ? `Boog (${u}, ${v}) met gewicht ${weight} verbindt boomknoop "${u}" met buitenknoop "${v}". Dit gewicht (${weight}) is kleiner dan onze huidige beste kandidaat (${best.from}, ${best.to}) met gewicht ${best.weight}, dus wordt (${u}, ${v}) de nieuwe beste kandidaat.`
+                            : `Boog (${u}, ${v}) met gewicht ${weight} verbindt boomknoop "${u}" met buitenknoop "${v}". Omdat gewicht ${weight} niet kleiner is dan onze huidige beste kandidaat (${best.from}, ${best.to}) met gewicht ${best.weight}, behouden we de huidige beste kandidaat.`,
                 }
 
                 if (!best || weight < best.weight) {
@@ -192,6 +202,7 @@ function* run(input: PrimInput): Generator<AlgorithmFrame> {
                         },
                         highlightedLines: [LINE_OFFSET + 5],
                         description: `Nieuwe beste boog: (${u}, ${v}) met gewicht ${weight}.`,
+                        explanation: `We slaan boog (${u}, ${v}) met gewicht ${weight} op als de lichtste grensboog die we tot nu toe in deze ronde hebben gezien. Prim kiest altijd gretig de goedkoopste oversteek van de boom naar buiten om de totale kost van de MST minimaal te houden.`,
                     }
                 }
             }
@@ -208,6 +219,7 @@ function* run(input: PrimInput): Generator<AlgorithmFrame> {
                 highlightedLines: [LINE_OFFSET + 4],
                 description:
                     'Geen boog (u, v) meer met 𝐷[u] = true en 𝐷[v] = false → lus stopt.',
+                explanation: `Er is geen enkele boog meer gevonden tussen knopen in de boom ({${[...visited].join(', ')}}) en knopen erbuiten. Alle bereikbare knopen zijn dus al opgenomen in de boom en de while-lus stopt.`,
             }
             break
         }
@@ -228,6 +240,7 @@ function* run(input: PrimInput): Generator<AlgorithmFrame> {
             },
             highlightedLines: [LINE_OFFSET + 5],
             description: `Kies boog (${best.from}, ${best.to}) met minimaal gewicht ${best.weight}.`,
+            explanation: `Van alle bekeken grensbogen heeft (${best.from}, ${best.to}) het laagste gewicht (${best.weight}). Volgens de snede-eigenschap van minimale opspannende bomen mogen we deze lichtste oversteek veilig aan de MST toevoegen zonder een cykel te creëren, omdat "${best.to}" nog buiten de boom ligt.`,
         }
 
         // 𝐷[v] ← true
@@ -247,6 +260,7 @@ function* run(input: PrimInput): Generator<AlgorithmFrame> {
             },
             highlightedLines: [LINE_OFFSET + 6],
             description: `Zet 𝐷[${best.to}] ← true: knoop "${best.to}" wordt toegevoegd aan de boom.`,
+            explanation: `Door D[${best.to}] op true te zetten, behoort knoop "${best.to}" voortaan tot de boom (nu {${[...visited].join(', ')}}). In volgende rondes mogen ook de uitgaande bogen van "${best.to}" naar nog onbezochte knopen als grenskandidaten meedoen.`,
         }
 
         // 𝑇 ← 𝑇 ∪ {(u, v)}
@@ -266,6 +280,7 @@ function* run(input: PrimInput): Generator<AlgorithmFrame> {
             },
             highlightedLines: [LINE_OFFSET + 7],
             description: `Voeg boog (${best.from}, ${best.to}) toe aan 𝑇.`,
+            explanation: `We voegen de gekozen lichtste grensboog (${best.from}, ${best.to}) met gewicht ${best.weight} definitief toe aan de opspannende boom T (nu ${mstEdges.size} ${mstEdges.size === 1 ? 'boog' : 'bogen'} in T).`,
         }
     }
 
@@ -277,6 +292,7 @@ function* run(input: PrimInput): Generator<AlgorithmFrame> {
         },
         highlightedLines: [LINE_OFFSET + 8, LINE_OFFSET + 9],
         description: 'Klaar! Minimum spanning tree gevonden; return 𝑇.',
+        explanation: `De while-lus is afgelopen en de boom T bevat nu ${mstEdges.size} bogen (T = {${[...mstEdges].join(', ')}}). Omdat in elke stap steeds de goedkoopste boog tussen de boom en de buitenwereld is gekozen, is T een minimale kost opspannende boom van de graaf.`,
     }
 }
 

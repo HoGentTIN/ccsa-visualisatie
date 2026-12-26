@@ -115,6 +115,7 @@ function* run(input: KruskalInput): Generator<AlgorithmFrame> {
             variables: { T: [] },
             highlightedLines: [LINE_OFFSET],
             description: 'Lege graaf: geen knopen, dus geen boom.',
+            explanation: 'De invoergraaf bevat geen knopen, dus er is geen opspannende boom mogelijk. Het algoritme geeft direct een lege verzameling bogen T = ∅ terug.',
         }
         return
     }
@@ -130,6 +131,7 @@ function* run(input: KruskalInput): Generator<AlgorithmFrame> {
         },
         highlightedLines: [LINE_OFFSET + 1],
         description: 'Initialiseer 𝑇 ← ∅ (nog geen bogen in de boom).',
+        explanation: `We beginnen met een lege verzameling bogen T = ∅. In het begin vormt elke knoop (${nodeIds.join(', ')}) een eigen losse component in de Union-Find structuur; gaandeweg voegen we bogen toe om al deze componenten samen te smelten tot één boom.`,
     }
 
     // E′ ← sorteer E volgens stijgend gewicht
@@ -141,6 +143,7 @@ function* run(input: KruskalInput): Generator<AlgorithmFrame> {
         },
         highlightedLines: [LINE_OFFSET + 2],
         description: 'Sorteer alle bogen volgens stijgend gewicht → 𝐸′.',
+        explanation: `Kruskal is een gretig algoritme: door alle ${sortedEdges.length} bogen eerst op stijgend gewicht te sorteren (E′ = [${sortedEdges.map(e => `${e.id}(${e.weight})`).join(', ')}]), weten we zeker dat we telkens eerst de goedkoopste nog niet bekeken boog overwegen. Zo blijft de totale kost van de MST zo laag mogelijk.`,
     }
 
     // ── Hoofdlus over alle bogen in 𝐸′ ───────────────────────────────────────────
@@ -165,6 +168,7 @@ function* run(input: KruskalInput): Generator<AlgorithmFrame> {
             },
             highlightedLines: [LINE_OFFSET + 3],
             description: `Beschouw boog ${e.id} = (${e.source}, ${e.target}) met gewicht ${e.weight}.`,
+            explanation: `De volgende goedkoopste boog in de gesorteerde lijst E′ is ${e.id} tussen "${e.source}" en "${e.target}" met gewicht ${e.weight}. We moeten nu controleren of deze boog veilig kan worden toegevoegd aan T (momenteel ${mstEdges.size} ${mstEdges.size === 1 ? 'boog' : 'bogen'}) zonder een cykel te vormen.`,
         }
 
         const zouCykelVormen = uf.sameSet(e.source, e.target)
@@ -188,6 +192,9 @@ function* run(input: KruskalInput): Generator<AlgorithmFrame> {
             description: zouCykelVormen
                 ? `Controleer: T ∪ {${e.id}} zou een cykel vormen → JA.`
                 : `Controleer: T ∪ {${e.id}} zou een cykel vormen → NEE, veilig om toe te voegen.`,
+            explanation: zouCykelVormen
+                ? `Met Union-Find controleren we of "${e.source}" en "${e.target}" al in dezelfde component zitten. Dat is zo: er bestaat via T al een pad tussen "${e.source}" en "${e.target}". Het toevoegen van boog ${e.id} zou dat pad sluiten tot een cykel, wat in een boom verboden is.`
+                : `Met Union-Find controleren we of "${e.source}" en "${e.target}" al in dezelfde component zitten. Dat is niet zo: ze behoren tot twee verschillende componenten. Boog ${e.id} verbindt die componenten dus zonder cykel en mag veilig aan T worden toegevoegd.`,
         }
 
         if (!zouCykelVormen) {
@@ -210,6 +217,7 @@ function* run(input: KruskalInput): Generator<AlgorithmFrame> {
                 },
                 highlightedLines: [LINE_OFFSET + 5],
                 description: `Voeg boog ${e.id} toe aan 𝑇 (verbindt twee verschillende componenten).`,
+                explanation: `Omdat "${e.source}" en "${e.target}" in verschillende componenten lagen, voegen we boog ${e.id} (gewicht ${e.weight}) toe aan T en voegen we hun twee componenten samen in Union-Find. T bevat nu ${mstEdges.size} ${mstEdges.size === 1 ? 'boog' : 'bogen'} ({${[...mstEdges].join(', ')}}).`,
             }
         } else {
             // Boog overslaan omdat ze een cykel zou vormen
@@ -228,6 +236,7 @@ function* run(input: KruskalInput): Generator<AlgorithmFrame> {
                 },
                 highlightedLines: [LINE_OFFSET + 4],
                 description: `Sla boog ${e.id} over: ze zou een cykel vormen met de huidige 𝑇.`,
+                explanation: `We gooien boog ${e.id} = (${e.source}, ${e.target}) met gewicht ${e.weight} weg omdat "${e.source}" en "${e.target}" al via lichtere bogen in T verbonden zijn. De toevoeging zou een overbodige cykel veroorzaken en de totale kost onnodig verhogen.`,
             }
         }
 
@@ -244,6 +253,7 @@ function* run(input: KruskalInput): Generator<AlgorithmFrame> {
                 },
                 highlightedLines: [LINE_OFFSET + 7],
                 description: 'Genoeg bogen in 𝑇 (|𝑉| − 1); resterende bogen worden niet meer bekeken.',
+                explanation: `Een opspannende boom met |V| = ${nodeIds.length} knopen heeft altijd precies |V| − 1 = ${Math.max(nodeIds.length - 1, 0)} bogen. Nu T dat aantal heeft bereikt, zijn alle knopen zonder cykels verbonden; elke extra boog zou alleen maar een cykel vormen, dus stoppen we vroegtijdig.`,
             }
             break
         }
@@ -261,6 +271,7 @@ function* run(input: KruskalInput): Generator<AlgorithmFrame> {
         },
         highlightedLines: [LINE_OFFSET + 7, LINE_OFFSET + 8],
         description: 'Klaar! 𝑇 is een minimale kost opspannende boom (MST) van de graaf.',
+        explanation: `Het algoritme is klaar en geeft T = {${[...mstEdges].join(', ')}} terug (${mstEdges.size} bogen). Doordat we alle bogen op stijgend gewicht hebben bekeken en telkens alleen cykelvrije bogen hebben toegevoegd, heeft T de laagst mogelijke totale kost.`,
     }
 }
 

@@ -99,6 +99,7 @@ function* run(input: GenericSearchInput): Generator<AlgorithmFrame> {
         },
         highlightedLines: [LINE_OFFSET + 1],
         description: 'Initialiseer 𝐷 ← [false, false, … , false] (alle knopen onbereikbaar).',
+        explanation: `We zetten D[v] = false voor alle ${nodeIds.length} knopen (${nodeIds.join(', ')}). Voor we beginnen is er nog van geen enkele knoop vastgesteld dat ze bereikbaar is vanuit startknoop "${startId}". Array D houdt precies bij welke knopen al ontdekt zijn.`,
     }
 
     if (!nodeIds.includes(startId)) {
@@ -110,6 +111,7 @@ function* run(input: GenericSearchInput): Generator<AlgorithmFrame> {
             },
             highlightedLines: [LINE_OFFSET + 2],
             description: `Startknoop "${startId}" bestaat niet in de graaf — stoppen.`,
+            explanation: `De opgegeven startknoop "${startId}" komt niet voor in de knopenverzameling V van de graaf. Zonder geldige startknoop kunnen we D[s] ← true niet uitvoeren en heeft het zoeken geen vertrekpunt, dus het algoritme stopt direct.`,
         }
         return
     }
@@ -125,6 +127,7 @@ function* run(input: GenericSearchInput): Generator<AlgorithmFrame> {
         },
         highlightedLines: [LINE_OFFSET + 2],
         description: `Zet 𝐷[${startId}] ← true: startknoop is bereikbaar.`,
+        explanation: `We markeren startknoop "${startId}" met D[${startId}] ← true. Er bestaat immers altijd een triviaal pad van lengte 0 van "${startId}" naar zichzelf. Vanaf nu vormt "${startId}" de beginverzameling waaruit we nieuwe knopen gaan ontdekken.`,
     }
 
     // ── Hoofdlus ─────────────────────────────────────────────────────────────────
@@ -154,6 +157,9 @@ function* run(input: GenericSearchInput): Generator<AlgorithmFrame> {
             description: candidates.length > 0
                 ? 'Controleer while-voorwaarde: er bestaan nog bogen (u, v) met 𝐷[u] = true en 𝐷[v] = false.'
                 : 'Geen bogen (u, v) meer met 𝐷[u] = true en 𝐷[v] = false → lus stopt.',
+            explanation: candidates.length > 0
+                ? `We zoeken alle bogen (u, v) die de grens oversteken tussen al ontdekte knopen (D[u] = true) en nog onontdekte knopen (D[v] = false). Er ${candidates.length === 1 ? 'is 1 kandidaatboog' : `zijn ${candidates.length} kandidaatbogen`}: ${candidates.map(c => `(${c.u}, ${c.v})`).join(', ')}. Zolang zo'n boog bestaat, is v bereikbaar via het pad naar u gevolgd door (u, v), dus gaat de while-lus door.`
+                : `We zoeken bogen (u, v) met D[u] = true en D[v] = false, maar er zijn er geen meer. Elke boog vanuit de reeds gemarkeerde knopen eindigt dus weer in een gemarkeerde knoop, wat bewijst dat alle vanuit "${startId}" bereikbare knopen nu ontdekt zijn.`,
         }
 
         if (candidates.length === 0) {
@@ -178,6 +184,7 @@ function* run(input: GenericSearchInput): Generator<AlgorithmFrame> {
             },
             highlightedLines: [LINE_OFFSET + 4],
             description: `Kies boog (${u}, ${v}) met 𝐷[${u}] = true en 𝐷[${v}] = false.`,
+            explanation: `Uit de ${candidates.length === 1 ? 'kandidaatboog' : `${candidates.length} kandidaatbogen`} ${candidates.map(c => `(${c.u}, ${c.v})`).join(', ')} kiezen we (${u}, ${v}) (deze implementatie kiest deterministisch de eerste kandidaat). Generiek zoeken laat bewust open welke grensboog we kiezen: elke keuze met D[${u}] = true en D[${v}] = false ontdekt gegarandeerd één nieuwe bereikbare knoop "${v}". Een vaste keuzestrategie (zoals een wachtrij of stack) levert later varianten zoals BFS en DFS op.`,
         }
 
         // 𝐷[𝑣] ← true
@@ -198,6 +205,7 @@ function* run(input: GenericSearchInput): Generator<AlgorithmFrame> {
             },
             highlightedLines: [LINE_OFFSET + 5],
             description: `Markeer knoop "${v}" bereikbaar: 𝐷[${v}] ← true.`,
+            explanation: `We zetten D[${v}] ← true en markeren boog (${u}, ${v}) als ontdekkingsboog. Omdat "${u}" al bereikbaar was vanuit "${startId}" en er een boog loopt naar "${v}", is "${v}" nu bewezen bereikbaar. Zo wordt "${v}" niet opnieuw ontdekt en kunnen haar buren in de volgende iteratie als nieuwe kandidaatbogen dienen.`,
         }
     }
 
@@ -214,6 +222,7 @@ function* run(input: GenericSearchInput): Generator<AlgorithmFrame> {
         },
         highlightedLines: [LINE_OFFSET + 6, LINE_OFFSET + 7],
         description: 'Klaar! 𝐷 geeft nu voor elke knoop aan of ze bereikbaar is vanuit 𝑠.',
+        explanation: `De while-lus is geëindigd en we geven D terug. Bereikbare knopen vanuit "${startId}" (D = true): ${nodeIds.filter(id => D[id]).join(', ')}${nodeIds.some(id => !D[id]) ? `; onbereikbare knopen (D = false): ${nodeIds.filter(id => !D[id]).join(', ')}` : ' (alle knopen zijn bereikbaar)'}. Omdat geen enkele boog nog een gemarkeerde met een ongemarkeerde knoop verbindt, is D[v] = true exact dan wanneer er een pad bestaat van "${startId}" naar v.`,
     }
 }
 

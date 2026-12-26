@@ -1,6 +1,9 @@
 import { useVisualizerStore } from '@/store/useVisualizerStore'
 // import InputEditorModal from '@/components/input/InputEditorModal'
 
+const MIN_DELAY_MS = 100
+const MAX_DELAY_MS = 2000
+
 export default function ControlBar() {
     const {
         frames, currentFrameIndex,
@@ -15,7 +18,7 @@ export default function ControlBar() {
     const hasFrames = frames.length > 0
 
     return (
-        <div className="h-14 bg-white border-t border-neutral-200 flex items-center gap-2 px-4 shrink-0 shadow-[0_-1px_8px_rgba(15,23,42,0.04)]">
+        <div className="h-14 bg-white dark:bg-neutral-900 border-t border-neutral-200 dark:border-neutral-800 flex items-center gap-2 px-4 shrink-0 shadow-[0_-1px_8px_rgba(15,23,42,0.04)] transition-colors">
 
             {/* Input editor */}
             {/*<InputEditorModal />*/}
@@ -24,11 +27,11 @@ export default function ControlBar() {
 
             {/* Playback */}
             <button onClick={reset} disabled={!hasFrames || atStart}
-                    className="px-3 py-1.5 rounded-lg text-sm bg-neutral-100 text-neutral-800 disabled:opacity-30 hover:bg-neutral-200">
+                    className="px-3 py-1.5 rounded-lg text-sm bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-100 disabled:opacity-30 hover:bg-neutral-200 dark:hover:bg-neutral-700">
                 ⏮
             </button>
             <button onClick={() => stepBackward()} disabled={!hasFrames || atStart}
-                    className="px-3 py-1.5 rounded-lg text-sm bg-neutral-100 text-neutral-800 disabled:opacity-30 hover:bg-neutral-200">
+                    className="px-3 py-1.5 rounded-lg text-sm bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-100 disabled:opacity-30 hover:bg-neutral-200 dark:hover:bg-neutral-700">
                 ←
             </button>
             <button
@@ -38,20 +41,26 @@ export default function ControlBar() {
                 {isPlaying ? '⏸ Pause' : '▶ Play'}
             </button>
             <button onClick={() => stepForward()} disabled={!hasFrames || atEnd}
-                    className="px-3 py-1.5 rounded-lg text-sm bg-neutral-100 text-neutral-800 disabled:opacity-30 hover:bg-neutral-200">
+                    className="px-3 py-1.5 rounded-lg text-sm bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-100 disabled:opacity-30 hover:bg-neutral-200 dark:hover:bg-neutral-700">
                 →
             </button>
 
             {/* Speed */}
             <div className="flex items-center gap-2 ml-2">
-                <span className="text-neutral-500 text-xs font-semibold">Speed</span>
+                <span className="text-neutral-500 dark:text-neutral-400 text-xs font-semibold">Speed</span>
+                <span className="text-neutral-400 dark:text-neutral-500 text-[10px]">Traag</span>
                 <input
-                    type="range" min={100} max={2000} step={100}
-                    value={playbackSpeed}
-                    onChange={e => setPlaybackSpeed(Number(e.target.value))}
+                    type="range"
+                    min={MIN_DELAY_MS}
+                    max={MAX_DELAY_MS}
+                    step={100}
+                    value={MIN_DELAY_MS + MAX_DELAY_MS - playbackSpeed}
+                    onChange={e => setPlaybackSpeed(MIN_DELAY_MS + MAX_DELAY_MS - Number(e.target.value))}
+                    aria-label="Afspeelsnelheid (links traag, rechts snel)"
                     className="w-20 accent-blue-600"
                 />
-                <span className="text-neutral-500 text-xs w-12">{playbackSpeed}ms</span>
+                <span className="text-neutral-400 dark:text-neutral-500 text-[10px]">Snel</span>
+                <span className="text-neutral-500 dark:text-neutral-400 text-xs w-12">{playbackSpeed}ms</span>
             </div>
 
             {/* Timeline scrubber */}
@@ -63,7 +72,7 @@ export default function ControlBar() {
                         onChange={e => goToFrame(Number(e.target.value))}
                         className="flex-1 mx-2 accent-blue-600"
                     />
-                    <span className="text-neutral-500 text-xs whitespace-nowrap tabular-nums">
+                    <span className="text-neutral-500 dark:text-neutral-400 text-xs whitespace-nowrap tabular-nums">
             {currentFrameIndex + 1} / {frames.length}
           </span>
                 </>

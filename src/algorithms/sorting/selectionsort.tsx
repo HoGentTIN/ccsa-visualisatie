@@ -42,6 +42,7 @@ function* run(input: Input): Generator<AlgorithmFrame> {
         variables: { n, a: [...arr] },
         highlightedLines: [LINE_OFFSET + 1],
         description: `Start SELECTIONSORT met array van ${n} elementen`,
+        explanation: `We starten Selection Sort op een array van ${n} elementen. Deze variant bouwt het gesorteerde deel van rechts naar links op: in elke ronde zoeken we het grootste element in het ongesorteerde linkerdeel en zetten we dat achteraan op zijn definitieve plek.`,
     }
 
     // Buitenste lus: van n-1 naar 1
@@ -51,6 +52,10 @@ function* run(input: Input): Generator<AlgorithmFrame> {
             variables: { n, i },
             highlightedLines: [LINE_OFFSET + 1],
             description: `Start nieuwe iteratie: i ← ${i} (zoek grootste element voor positie ${i})`,
+            explanation:
+                i === n - 1
+                    ? `We beginnen de eerste ronde met i = ${i}. Er zijn nog geen definitief gesorteerde elementen; we zoeken nu het grootste getal in a[0..${i}] om dat op positie ${i} te plaatsen.`
+                    : `We starten een nieuwe ronde met i = ${i}. Het rechterdeel a[${i + 1}..${n - 1}] staat al definitief gesorteerd; we zoeken nu het grootste overgebleven element in a[0..${i}] voor positie ${i}.`,
         }
 
         let positie = i
@@ -59,6 +64,7 @@ function* run(input: Input): Generator<AlgorithmFrame> {
             variables: { n, i, positie },
             highlightedLines: [LINE_OFFSET + 2],
             description: `Initialiseer positie ← ${positie} (begin met laatste positie)`,
+            explanation: `We zetten positie voorlopig op ${positie}, de laatste index van het ongesorteerde deel a[0..${i}]. Als we tijdens het scannen een groter element vinden, werken we positie bij zodat we altijd weten waar het maximum staat.`,
         }
 
         let max = arr[i]
@@ -67,6 +73,7 @@ function* run(input: Input): Generator<AlgorithmFrame> {
             variables: { n, i, positie, max, 'a[i]': arr[i] },
             highlightedLines: [LINE_OFFSET + 3],
             description: `Initialiseer max ← a[${i}] = ${max} (huidige maximum)`,
+            explanation: `We bewaren a[${i}] = ${max} als voorlopig maximum. Zo hebben we een startwaarde om de overige elementen in a[0..${i - 1}] mee te vergelijken.`,
         }
 
         // Binnenste lus: doorloop de ongesorteerde deelrij
@@ -76,6 +83,7 @@ function* run(input: Input): Generator<AlgorithmFrame> {
                 variables: { n, i, j, positie, max },
                 highlightedLines: [LINE_OFFSET + 4],
                 description: `Innerlijke lus: j ← ${j} (ga a[${j}] bekijken)`,
+                explanation: `We zetten j op ${j} om element a[${j}] = ${arr[j]} te controleren. Alle elementen rechts ervan in a[${j + 1}..${i}] zijn in deze ronde al vergeleken met max = ${max} (op positie ${positie}).`,
             }
 
             yield {
@@ -83,6 +91,7 @@ function* run(input: Input): Generator<AlgorithmFrame> {
                 variables: { n, i, j, positie, max, 'a[j]': arr[j] },
                 highlightedLines: [LINE_OFFSET + 5],
                 description: `Vergelijk: a[${j}]=${arr[j]} > max=${max}?`,
+                explanation: `We testen of a[${j}] = ${arr[j]} strikt groter is dan het tot nu toe grootste gevonden element max = ${max} (op positie ${positie}). Zo bepalen we of we een betere kandidaat voor plek ${i} hebben gevonden.`,
             }
 
             if (arr[j] > max) {
@@ -91,6 +100,7 @@ function* run(input: Input): Generator<AlgorithmFrame> {
                     variables: { n, i, j, positie, max, 'a[j]': arr[j] },
                     highlightedLines: [LINE_OFFSET + 5],
                     description: `JA! a[${j}]=${arr[j]} is groter dan ${max}`,
+                    explanation: `a[${j}] = ${arr[j]} is groter dan max = ${max}. Daarom vervangen we onze voorlopige winnaar door dit element op index ${j}.`,
                 }
 
                 positie = j
@@ -99,6 +109,7 @@ function* run(input: Input): Generator<AlgorithmFrame> {
                     variables: { n, i, j, positie, max, 'a[j]': arr[j] },
                     highlightedLines: [LINE_OFFSET + 6],
                     description: `Update positie ← ${positie} (nieuw maximum gevonden)`,
+                    explanation: `We werken positie bij naar ${positie}, zodat we onthouden op welke index het nieuwe maximum staat voor de wissel aan het einde van deze ronde.`,
                 }
 
                 max = arr[j]
@@ -107,6 +118,7 @@ function* run(input: Input): Generator<AlgorithmFrame> {
                     variables: { n, i, j, positie, max },
                     highlightedLines: [LINE_OFFSET + 7],
                     description: `Update max ← a[${j}] = ${max}`,
+                    explanation: `We zetten max op ${max}. Vanaf nu vergelijken we alle volgende elementen in deze ronde met deze nieuwe hoogste waarde.`,
                 }
             } else {
                 yield {
@@ -114,6 +126,7 @@ function* run(input: Input): Generator<AlgorithmFrame> {
                     variables: { n, i, j, positie, max, 'a[j]': arr[j] },
                     highlightedLines: [LINE_OFFSET + 5],
                     description: `NEE, a[${j}]=${arr[j]} ≤ ${max}, ga verder`,
+                    explanation: `Omdat a[${j}] = ${arr[j]} niet groter is dan max = ${max}, blijft het huidige maximum op positie ${positie} de beste kandidaat. We laten positie en max dus ongewijzigd en schuiven door naar het volgende element links.`,
                 }
             }
         }
@@ -124,6 +137,10 @@ function* run(input: Input): Generator<AlgorithmFrame> {
             variables: { n, i, positie, max, 'a[positie]': arr[positie], 'a[i]': arr[i] },
             highlightedLines: [LINE_OFFSET + 8],
             description: `Maximum gevonden op positie ${positie}, wissel met positie ${i}`,
+            explanation:
+                positie === i
+                    ? `De hele ongesorteerde deelrij a[0..${i}] is gecontroleerd. Het maximum max = ${max} staat al op positie ${i} (positie = i), dus de wissel laat de waarden op dezelfde plek staan.`
+                    : `De hele ongesorteerde deelrij a[0..${i}] is gecontroleerd en het grootste element (${max}) staat op positie ${positie}. We wisselen het nu met a[${i}] = ${arr[i]} zodat ${max} op zijn definitieve gesorteerde plaats komt.`,
         }
 
         // Wissel arr[positie] en arr[i]
@@ -134,6 +151,7 @@ function* run(input: Input): Generator<AlgorithmFrame> {
             variables: { n, i, positie, max, 'a[positie]': arr[positie], 'a[i]': arr[i] },
             highlightedLines: [LINE_OFFSET + 8],
             description: `Stap 1 van wissel: a[${positie}] ← a[${i}] (=${temp})`,
+            explanation: `We schrijven de oude waarde a[${i}] = ${temp} naar positie ${positie}. Dat is veilig omdat we de waarde van het maximum (${max}) al apart in variabele max bewaard hebben, waardoor niets verloren gaat.`,
         }
 
         arr[i] = max
@@ -142,6 +160,7 @@ function* run(input: Input): Generator<AlgorithmFrame> {
             variables: { n, i, positie, max, 'a[i]': arr[i] },
             highlightedLines: [LINE_OFFSET + 9],
             description: `Stap 2 van wissel: a[${i}] ← max (=${max}). Positie ${i} is nu gesorteerd!`,
+            explanation: `We plaatsen max = ${max} op index ${i}. Omdat geen enkel element in a[0..${i - 1}] groter is dan ${max}, staat het hele rechterdeel a[${i}..${n - 1}] vanaf nu definitief gesorteerd.`,
         }
     }
 
@@ -151,6 +170,7 @@ function* run(input: Input): Generator<AlgorithmFrame> {
         variables: { n, result: [...arr] },
         highlightedLines: [LINE_OFFSET + 10],
         description: 'Klaar! De volledige array is gesorteerd.',
+        explanation: `Alle rondes zijn uitgevoerd. Nu posities 1 t/m ${n - 1} elk het grootste overgebleven element hebben gekregen, staat ook a[0] automatisch op de juiste plek. De volledige rij [${arr.join(', ')}] is oplopend gesorteerd.`,
     }
 }
 

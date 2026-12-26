@@ -1,6 +1,18 @@
 import { create } from 'zustand'
 import type { AnyAlgorithmDefinition, AlgorithmFrame } from '@/algorithms/shared/types'
 
+function getInitialDarkMode(): boolean {
+    if (typeof window === 'undefined') return false
+    try {
+        const saved = window.localStorage.getItem('ccsa-theme')
+        if (saved === 'dark') return true
+        if (saved === 'light') return false
+        return window.matchMedia('(prefers-color-scheme: dark)').matches
+    } catch {
+        return false
+    }
+}
+
 interface VisualizerState {
     algorithms: AnyAlgorithmDefinition[]
     selectedAlgorithm: AnyAlgorithmDefinition | null
@@ -10,6 +22,8 @@ interface VisualizerState {
     currentFrameIndex: number
     isPlaying: boolean
     playbackSpeed: number
+    showExplanation: boolean
+    darkMode: boolean
     nodePositionOverrides: Record<string, { x: number; y: number }>
 
     registerAlgorithms: (algos: AnyAlgorithmDefinition[]) => void
@@ -22,6 +36,9 @@ interface VisualizerState {
     stepBackward: () => void
     setIsPlaying: (playing: boolean) => void
     setPlaybackSpeed: (ms: number) => void
+    setShowExplanation: (show: boolean) => void
+    toggleExplanation: () => void
+    toggleDarkMode: () => void
     setNodePosition: (id: string, position: { x: number; y: number }) => void
     reset: () => void
 }
@@ -35,6 +52,8 @@ export const useVisualizerStore = create<VisualizerState>((set, get) => ({
     currentFrameIndex: 0,
     isPlaying: false,
     playbackSpeed: 800,
+    showExplanation: false,
+    darkMode: getInitialDarkMode(),
     nodePositionOverrides: {},
 
     registerAlgorithms: (algos) => set({ algorithms: algos }),
@@ -97,6 +116,18 @@ export const useVisualizerStore = create<VisualizerState>((set, get) => ({
 
     setIsPlaying: (isPlaying) => set({ isPlaying }),
     setPlaybackSpeed: (playbackSpeed) => set({ playbackSpeed }),
+    setShowExplanation: (showExplanation) => set({ showExplanation }),
+    toggleExplanation: () => set(state => ({ showExplanation: !state.showExplanation })),
+    toggleDarkMode: () =>
+        set(state => {
+            const next = !state.darkMode
+            try {
+                window.localStorage.setItem('ccsa-theme', next ? 'dark' : 'light')
+            } catch {
+                // ignore storage errors
+            }
+            return { darkMode: next }
+        }),
     reset: () => set({ currentFrameIndex: 0, isPlaying: false, nodePositionOverrides: {} }),
 
     setNodePosition: (id, position) =>
